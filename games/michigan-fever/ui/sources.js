@@ -60,6 +60,7 @@ async function main() {
   for (const n of numbers) if (n.tag === "src") cite(n.source, n.url, `the number ${n.id}`);
   for (const e of events) if (e.note) cite(e.note.source, e.note.url, `the event “${e.text.slice(0, 60)}${e.text.length > 60 ? "…" : ""}”`);
   if (text.introNote) cite(text.introNote.source, text.introNote.url, "the opening note");
+  for (const [k, n] of Object.entries(text.officeNotes ?? {})) cite(n.source, n.url, `the land-office note (${k})`);
   for (const [cause, n] of Object.entries(text.causeNotes ?? {})) cite(n.source, n.url, `the note after a death from ${cause}`);
   for (const n of text.epilogue ?? []) cite(n.source, n.url, "the epilogue");
 

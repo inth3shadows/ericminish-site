@@ -65,11 +65,11 @@ const P1_EVENTS = ["vt-neighbours", "vt-hill-mud", "vt-note-shaver", "vt-wheel",
 // ---- the route version ------------------------------------------------------------
 
 test("the route version is bumped, so a P1 save is refused cleanly", () => {
-  // Assertion changed by the approved Phase B schema bump (P2 spec "Bump the route's
-  // schemaVersion"): version 3 now. A P1 save is still refused, as before; the Phase A
-  // (version 2) refusal is pinned in paths.test.mjs "schema".
-  assert.equal(ROUTE_VERSION, 3);
-  assert.equal(route.version, 3);
+  // Assertion changed by the approved Phase C1 schema bump (P3 spec "bump the route
+  // schemaVersion"): version 4 now. A P1 save is still refused, as before; the Phase A
+  // (version 2) refusal is pinned in paths.test.mjs "schema", and v3 in land-notes.test.mjs.
+  assert.equal(ROUTE_VERSION, 4);
+  assert.equal(route.version, 4);
   const s = started();
   const old = JSON.parse(serialize(s));
   old.routeVersion = 1;

@@ -9,6 +9,7 @@ import * as P from "./mechanics/purse.js";
 import * as H from "./mechanics/health.js";
 import * as T from "./mechanics/travel.js";
 import * as L from "./mechanics/landoffice.js";
+import * as S from "./mechanics/survey.js";
 import * as M from "./mechanics/home.js";
 import * as Pa from "./mechanics/paths.js";
 
@@ -55,7 +56,7 @@ export const SCENE_FALLBACK = {
 };
 
 export const ROUTE_ID = "michigan-fever";
-export const ROUTE_VERSION = 3; // 2: P2 Phase A (pace and fatigue, the schedule queue, home ties, letters); 3: Phase B (the paths, tiers)
+export const ROUTE_VERSION = 4; // 2: P2 Phase A (pace/fatigue, queue, ties, letters); 3: Phase B (paths, tiers); 4: Phase C1 (pick land from the notes)
 const list = (x) => (Array.isArray(x) ? x : [x]);
 const usd = (ctx, id) => P.cents(ctx.num(id));
 const TOWNS = new Set(["albany", "buffalo", "detroit"]);
@@ -649,7 +650,7 @@ function officeActions(ctx) {
   }
   yokeAction(ctx, out);
   if (!land.looker && !land.applied) {
-    out.push(priced(ctx, "hire-looker", "buy", `Hire a land looker (${P.money(usd(ctx, "price.looker"))})`, usd(ctx, "price.looker"), { detail: "He knows which sections are still open and which are swamp." }));
+    out.push(priced(ctx, "hire-looker", "buy", `Hire a land looker (${P.money(usd(ctx, "price.looker"))})`, usd(ctx, "price.looker"), { detail: "He reads the ground behind the old survey notes and knows which sections are swamp or contested." }));
   }
   if (!land.applied) {
     if (land.candidates.length < num("land.maxCandidates")) {
@@ -657,6 +658,33 @@ function officeActions(ctx) {
       if (!land.platUsed) out.push({ id: "plat", type: "explore", label: "Pick a tract off the plat, sight unseen", forward: true });
     }
     for (const c of land.candidates) {
+      if (!c.looked) {
+        const days = L.walkDays(c, num);
+        out.push({
+          id: `walk:${c.id}`, type: "walk", tract: c.id, tractId: c.id, tractLabel: L.candidateLabel(c), days,
+          label: `Walk out and look: ${L.candidateLabel(c)} (${days} ${days === 1 ? "day" : "days"})`,
+          detail: "See the ground with your own eyes. A rival may file first while you are away.",
+        });
+      }
+    }
+    if (land.specOffer && !(land.exchangeAcres > 0)) {
+      const sp = land.specOffer;
+      const cost = P.cents(sp.price * sp.acres);
+      out.push(priced(ctx, "buy-spec", "spec",
+        `Buy ${sp.acres} acres of ${S.LAND_TYPE_LABEL[sp.landType] ?? L.KIND_LABEL[sp.kind]} from a speculator (${P.money(cost)})`,
+        cost,
+        { detail: `Already entered, known dry ground, ${sp.miles} miles out. No waiting at the window.` }));
+    }
+    for (const c of land.candidates) {
+      if (land.exchangeAcres > 0) {
+        const acres = land.exchangeAcres;
+        out.push({
+          id: `apply:${c.id}:${acres}`, type: "apply", tract: c.id, tractId: c.id, tractLabel: L.candidateLabel(c), acres, cost: 0, forward: true,
+          label: `Exchange for ${acres} acres: ${L.candidateLabel(c)} (already paid)`,
+          enabled: true,
+        });
+        continue;
+      }
       for (const sizeId of L.SIZES) {
         const acres = num(sizeId);
         const cost = L.landCost(num, acres);
@@ -672,15 +700,20 @@ function officeActions(ctx) {
     out.push({ id: "withdraw", type: "apply", label: "Withdraw your application" });
   } else {
     const { acres } = land.applied;
-    const cost = L.landCost(num, acres);
-    const tender = L.tenderFor(s, num, acres);
-    if (tender.mi + tender.ny > 0) {
-      const ok = P.tenderTotal(tender) >= cost;
-      out.push({ id: "pay:notes", type: "pay", label: `Pay ${P.money(cost)} in notes the Receiver will take, the rest in coin`, cost, forward: true, enabled: ok, reason: ok ? undefined : "Not enough money he will take." });
+    if (land.exchangeAcres > 0) {
+      out.push({ id: "pay:exchange", type: "pay", label: `Take the exchanged certificate for ${land.exchangeAcres} acres`, cost: 0, forward: true, enabled: true });
+      out.push({ id: "withdraw", type: "apply", label: "Withdraw your application" });
+    } else {
+      const cost = L.landCost(num, acres);
+      const tender = L.tenderFor(s, num, acres);
+      if (tender.mi + tender.ny > 0) {
+        const ok = P.tenderTotal(tender) >= cost;
+        out.push({ id: "pay:notes", type: "pay", label: `Pay ${P.money(cost)} in notes the Receiver will take, the rest in coin`, cost, forward: true, enabled: ok, reason: ok ? undefined : "Not enough money he will take." });
+      }
+      const okCoin = tender.coin >= cost;
+      out.push({ id: "pay:coin", type: "pay", label: `Pay ${P.money(cost)} in coin`, cost, forward: true, enabled: okCoin, reason: okCoin ? undefined : "Not enough coin." });
+      out.push({ id: "withdraw", type: "apply", label: "Withdraw your application" });
     }
-    const okCoin = tender.coin >= cost;
-    out.push({ id: "pay:coin", type: "pay", label: `Pay ${P.money(cost)} in coin`, cost, forward: true, enabled: okCoin, reason: okCoin ? undefined : "Not enough coin." });
-    out.push({ id: "withdraw", type: "apply", label: "Withdraw your application" });
   }
   out.push({ id: "rest", type: "rest", label: "Rest a day in the tents", days: 1 });
   pivotActions(ctx, out);
@@ -694,6 +727,13 @@ function claimActions(ctx) {
   const out = [{ id: "build", type: "build", label: `Cut logs and raise the cabin (${days} days)`, days, forward: true }];
   const hands = P.cents(ctx.num("wage.day") * ctx.num("hands.count") * days);
   out.push(priced(ctx, "hire-hands", "build", `Hire ${ctx.num("hands.count")} hands to work alongside you (${days} days, ${P.money(hands)})`, hands, { days, forward: true }));
+  if (s.land.tract?.poor && !s.land.exchanged && s.land.shelter < ctx.num("shelter.done") && (!s.vars.path || s.vars.path === "ohio")) {
+    const fee = usd(ctx, "land.exchange.fee");
+    const exDays = ctx.num("land.exchange.days");
+    out.push(priced(ctx, "exchange", "exchange", `Go back to the office and exchange the tract (${P.money(fee)} fee, ${exDays} days)`, fee, {
+      days: exDays, detail: "Trade this wet tract for another from the surveyor's book. Any cabin work here is lost.",
+    }));
+  }
   out.push({ id: "rest", type: "rest", label: "Rest a day", days: 1 });
   if (isSunday(s)) out.push({ id: "sabbath", type: "rest", label: "Keep the Sabbath: rest the day", days: 1 });
   if (provisionsOpen(ctx)) {
@@ -824,6 +864,15 @@ function arriveTown(ctx, place) {
   s.phase = phase;
   ctx.emit({ type: "scene", scene });
   ctx.emit({ type: "arrive", place, label: T.PLACES[place], date: s.date, text: T0.arrivals[place] });
+  if (place === "bronson" || place === "lima") {
+    L.populateBook(ctx);
+    if (!s.flags.surveyNoteSeen && T0.officeNotes) {
+      s.flags.surveyNoteSeen = true;
+      const style = s.land.candidates[0]?.surveyStyle === "sibley" ? "sibley" : "mullett";
+      ctx.emit({ type: "note", about: "survey", ...T0.officeNotes[style] });
+    }
+  }
+  if (place === "claim") L.revealOnClaim(ctx);
   s.vars.ticket = null;
   s.gear.teamster = ["bronson", "claim", "lima"].includes(place) ? s.gear.teamster : false;
   // The end of a path's road: the kin's welcome, home again, the Chicago land sales.
@@ -1072,7 +1121,19 @@ function act(ctx, a, params) {
     }
     case "stay": P.pay(s, num, a.cost); passDay(ctx, { kind: "rest", resting: true, lodged: true }); if (!s.over) maybeEvent(ctx, "town", "ev.p.town"); return;
     case "work": work(ctx); if (s.phase === "office" && !s.over) maybeEvent(ctx, "office", "ev.p.office"); return;
-    case "hire-looker": P.pay(s, num, a.cost); s.land.looker = true; ctx.emit({ type: "narrate", text: ctx.route.data.text.looker }); return;
+    case "hire-looker": P.pay(s, num, a.cost); L.hireLooker(ctx); ctx.emit({ type: "narrate", text: ctx.route.data.text.looker }); return;
+    case "walk": {
+      for (let d = 0; d < a.days && !s.over; d++) passDay(ctx, { kind: "explore", crowded: false });
+      if (!s.over) { L.walkOut(ctx, arg); maybeEvent(ctx, "office", "ev.p.office"); }
+      return;
+    }
+    case "buy-spec": L.buySpeculator(ctx); return;
+    case "exchange": {
+      P.pay(s, num, a.cost);
+      for (let d = 0; d < a.days && !s.over; d++) passDay(ctx, { kind: "explore", crowded: false });
+      if (!s.over) L.finishExchange(ctx);
+      return;
+    }
     case "explore":
       passDay(ctx, { kind: "explore", crowded: false });
       if (!s.over) { L.exploreDay(ctx); maybeEvent(ctx, "office", "ev.p.office"); }
@@ -1284,10 +1345,13 @@ function ending(ctx, end) {
   const alive = H.living(s);
   // A path with no cabin to raise (the winter in Detroit, turning back, the kin) has no roof line.
   const builds = !path || ["ohio", "chicago"].includes(path);
+  const baseText = ctx.text(E.text, path === "kin" ? { name: s.vars.west.name, kinPlace: T.PLACES[Pa.kinPlace(s)] ?? "" } : {});
+  const landKey = ["settled", "spring-land", "prairie-farm"].includes(end.outcome) ? L.epilogueKey(s.land.tract) : null;
+  const landLine = landKey ? T0.landEpilogue?.[landKey] : null;
   return {
     title: E.title,
     // The kin's own place, wherever the family stopped (PC7: a family lost on the way).
-    text: ctx.text(E.text, path === "kin" ? { name: s.vars.west.name, kinPlace: T.PLACES[Pa.kinPlace(s)] ?? "" } : {}),
+    text: landLine ? `${baseText} ${landLine}` : baseText,
     tier: end.tier,
     tierText: T0.tiers[path ?? "main"][String(end.tier)],
     path,
@@ -1733,7 +1797,44 @@ function readable(route, s) {
     && MAIL_STATUS.includes(m.status) && MAIL_KEYS.includes(m.key)
     && (m.key === "kin" || m.key === "call" ? m.tie === null : s.ties.some((t) => t.id === m.tie));
   if (!s.mail.every(mailOk)) return false;
-  return pathReadable(s);
+  return pathReadable(s) && landReadable(s);
+}
+
+// Phase C1: validate land candidates, active tract, notes, exchange state, and speculator offer.
+function candReadable(c) {
+  if (!isObj(c) || typeof c.id !== "string" || !["openings", "prairie", "timber"].includes(c.kind)) return false;
+  if (typeof c.poor !== "boolean" || typeof c.known !== "boolean" || !isNum(c.miles) || c.miles < 0) return false;
+  if (c.landType !== undefined && !S.LAND_TYPES.includes(c.landType)) return false;
+  if (c.soilRate !== undefined && ![1, 2, 3].includes(c.soilRate)) return false;
+  if (c.water !== undefined && !S.WATER_TYPES.includes(c.water)) return false;
+  if (c.swampShare !== undefined && (!isNum(c.swampShare) || c.swampShare < 0 || c.swampShare > 1)) return false;
+  if (c.seasonalMarsh !== undefined && typeof c.seasonalMarsh !== "boolean") return false;
+  if (c.timber !== undefined && !S.TIMBER_TYPES.includes(c.timber)) return false;
+  if (c.yellowOpenings !== undefined && typeof c.yellowOpenings !== "boolean") return false;
+  if (c.surveyStyle !== undefined && !S.SURVEY_STYLES.includes(c.surveyStyle)) return false;
+  if (c.looked !== undefined && typeof c.looked !== "boolean") return false;
+  if (c.lookerChecked !== undefined && typeof c.lookerChecked !== "boolean") return false;
+  if (c.discovered !== undefined && typeof c.discovered !== "boolean") return false;
+  if (c.notes !== undefined && c.notes !== null) {
+    if (!isObj(c.notes) || typeof c.notes.header !== "string" || typeof c.notes.closing !== "string"
+      || typeof c.notes.label !== "string" || !Array.isArray(c.notes.lines)) return false;
+  }
+  return true;
+}
+
+function landReadable(s) {
+  const l = s.land;
+  if (!isObj(l) || !Array.isArray(l.candidates)) return false;
+  if (!l.candidates.every(candReadable)) return false;
+  if (l.tract !== null && !candReadable(l.tract)) return false;
+  if (l.exchanged !== undefined && typeof l.exchanged !== "boolean") return false;
+  if (l.bookPopulated !== undefined && typeof l.bookPopulated !== "boolean") return false;
+  if (l.exchangeAcres !== undefined && (!Number.isInteger(l.exchangeAcres) || l.exchangeAcres < 0)) return false;
+  if (l.specOffer !== undefined && l.specOffer !== null) {
+    const sp = l.specOffer;
+    if (!isObj(sp) || !["openings", "prairie", "timber"].includes(sp.kind) || !isNum(sp.price) || !Number.isInteger(sp.acres) || !isNum(sp.miles)) return false;
+  }
+  return true;
 }
 
 // The Phase B fields: the path, the kin out west, the Chicago lot, the dates home and among kin.

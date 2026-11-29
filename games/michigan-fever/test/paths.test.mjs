@@ -71,8 +71,8 @@ const endBeat = (beats) => beats.find((b) => b.type === "end");
 
 // ---- schema -----------------------------------------------------------------------
 
-test("schema: the route version is 3, so a Phase A (version 2) save is refused cleanly", () => {
-  assert.equal(ROUTE_VERSION, 3);
+test("schema: the route version is 4, so a Phase A (version 2) save is refused cleanly", () => {
+  assert.equal(ROUTE_VERSION, 4);
   const old = JSON.parse(serialize(started()));
   old.routeVersion = 2;
   old.state.routeVersion = 2;

@@ -187,7 +187,8 @@ export function createHud(root, handlers) {
     const landLines = [["Deadline", `${shortDate(v.deadline.date)}${v.deadline.passed ? ", passed" : `, ${v.deadline.daysLeft} days`}`]];
     if (land.paid) landLines.push(["Entered", `${land.acres} acres, ${land.tract?.label ?? ""}`], ["Cabin", `${land.shelter}% built`]);
     else if (land.applied) landLines.push(["Applied", `${land.applied.acres} acres, ${land.applied.label}`]);
-    else if (land.candidates.length) landLines.push(["Tracts seen", String(land.candidates.length)]);
+    else if (land.candidates.length) landLines.push(["Tracts in book", String(land.candidates.length)]);
+    if (land.exchangeAcres > 0) landLines.push(["Exchange credit", `${land.exchangeAcres} acres`]);
     if (land.looker) landLines.push(["Land looker", "hired"]);
     sec("Land", landLines);
     // A path taken (Phase B), and the Chicago lot if the family holds one.

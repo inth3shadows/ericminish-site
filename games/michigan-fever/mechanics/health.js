@@ -128,7 +128,12 @@ export function onsetRate(ctx, kind, crowded, p = null) {
   const worn = fatigueMult(p, num);
   if (kind === "ague") {
     const m = seasonMonth(state.date);
-    return num(`ague.base.${where}`) * num(`ague.month.${m}`) * crowd * worn;
+    let rate = num(`ague.base.${where}`) * num(`ague.month.${m}`) * crowd * worn;
+    if (where === "claim" && state.land?.tract) {
+      const sw = state.land.tract.swampShare ?? (state.land.tract.poor ? 0.5 : 0);
+      if (sw > 0) rate *= 1 + sw * num("ague.swampMult");
+    }
+    return rate;
   }
   if (kind === "dysentery") return num("dys.base") * crowd * worn;
   if (kind === "cholera") return ["canal", "lake"].includes(state.leg) && state.phase === "travel" ? num("cholera.base") * worn : 0;

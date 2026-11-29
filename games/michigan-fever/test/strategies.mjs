@@ -20,25 +20,104 @@ function anyoneLow(v, below) {
   return v.party.some((p) => p.status === "sick" && p.health < below);
 }
 
+// Parse only what the player reads in view().land.candidates[] (1825-26 field notes,
+// walk note, looker note) — never peeks at hidden tract truth.
+export function scoreNotes(c) {
+  if (!c) return -100;
+  let s = -(c.miles ?? 10) / 12;
+  if (c.lookerChecked) {
+    if (c.poor) return -50 + s;
+    const rev = c.revealed;
+    if (rev?.landType === "beech_maple") s += rev.soilRate === 3 ? 9 : 13;
+    else if (rev?.landType === "oak_openings") s += 13 + (rev.soilRate === 1 ? 2 : 0);
+    else if (rev?.landType === "burr_oak_plains") s += 12;
+    else if (rev?.landType === "prairie") s += 6;
+    else s += c.kind === "timber" ? 13 : c.kind === "openings" ? 13 : 6;
+    if (rev?.water === "spring" || rev?.water === "stream") s += 2;
+    return s;
+  }
+  const notes = c.notes;
+  if (!notes) {
+    if (c.known && !c.poor) s += 10;
+    if (c.known && c.poor) s -= 25;
+    if (c.kind === "timber") s += 3;
+    if (c.kind === "openings") s += 2;
+    return s;
+  }
+  const lines = notes.lines ?? [];
+  const closing = notes.closing ?? "";
+  // Sum swamp/marsh chainages from Enter ... to Leave ...
+  let enterCh = null;
+  let swampChains = 0;
+  let tamkCount = 0;
+  let wetTreeCount = 0;
+  let hasWater = false;
+  let hasMound = false;
+  for (const l of lines) {
+    const t = l.text ?? "";
+    const ch = Number(l.ch);
+    if (/Enter\s+(?:low\s+)?(?:swamp|marsh)/i.test(t)) enterCh = ch;
+    else if (/Leave\s+(?:low\s+)?(?:swamp|marsh)/i.test(t) && enterCh != null) {
+      swampChains += Math.max(0, ch - enterCh);
+      enterCh = null;
+    }
+    if (/\bTamk\b|tamarack/i.test(t)) tamkCount += 1;
+    if (/\bElm\b|B\.\s*Ash|Willow/i.test(t)) wetTreeCount += 1;
+    if (/Stream|spring/i.test(t)) hasWater = true;
+    if (/mound/i.test(t)) hasMound = true;
+  }
+  s -= swampChains * 0.6;
+  s -= tamkCount * 6;
+  s -= wetTreeCount * 2;
+  if (hasWater) s += 2;
+
+  const isYellow = /yellow/i.test(closing) && /Oak|Hickory/i.test(closing);
+  if (/wet prairie|swamp and marsh|low and poor|low third rate/i.test(closing)) s -= 25;
+  if (/measurably dry|dry at present|low meadow|low grass/i.test(closing) && /Tamk|Elm|Ash/i.test(closing)) s -= 18;
+  if (/heavy timber|Sugar Maple|B\. Walnut|Whitewood|Beech/i.test(closing)) s += 12;
+  else if (/Burr Oak/i.test(closing)) s += 11;
+  else if (/Oak/i.test(closing)) s += 12;
+  else if (/dry prairie|no timber/i.test(closing) || hasMound) s += 4;
+
+  if (isYellow) s += 5;
+  else if (/first rate|Soil rich|& rich/i.test(closing)) s += 4;
+  else if (/second rate|and good|Soil good/i.test(closing)) s += 2;
+  else if (/third rate|poor/i.test(closing)) s -= 6;
+
+  if (c.walkNote) {
+    if (/Standing water|soft mire|Fever country|too wet/i.test(c.walkNote)) s -= 30;
+    else if (/tamarack/i.test(c.walkNote)) s -= 15;
+    else if (/Heavy timber/i.test(c.walkNote) && /dry/i.test(c.walkNote)) s += 6;
+    else if (/dry/i.test(c.walkNote)) s += 4;
+  }
+  return s;
+}
+
 function bestTractAction(acts, v, prefer) {
   const applies = acts.filter((a) => a.type === "apply" && a.enabled && a.id.startsWith("apply:"));
   if (!applies.length) return null;
   const tract = (a) => v.land.candidates.find((c) => c.id === a.tract);
-  const score = (a) => {
-    const t = tract(a);
-    let s = 0;
-    if (t.known && !t.poor) s += 10;
-    if (t.kind === "timber") s += 3;
-    if (t.kind === "openings") s += 2;
-    s -= t.miles / 10;
-    return s;
-  };
+  const score = (a) => scoreNotes(tract(a));
+  if (v.land.exchangeAcres > 0) {
+    return applies.sort((a, b) => score(b) - score(a))[0] ?? null;
+  }
   const sizes = prefer === "big" ? [160, 80, 40] : [80, 40];
   for (const acres of sizes) {
-    const ok = applies.filter((a) => a.acres === acres && (prefer === "big" || dollars(v.purse.valueHere - a.cost) >= 25));
+    const ok = applies.filter((a) => a.acres === acres && (prefer === "big" || dollars(v.purse.valueHere - a.cost) >= 50));
     if (ok.length) return ok.sort((a, b) => score(b) - score(a))[0];
   }
   return applies.filter((a) => a.acres === 40).sort((a, b) => score(b) - score(a))[0] ?? null;
+}
+
+function nearestTractAction(acts, v) {
+  const applies = acts.filter((a) => a.type === "apply" && a.enabled && a.id.startsWith("apply:"));
+  if (!applies.length) return null;
+  const milesOf = (a) => v.land.candidates.find((c) => c.id === a.tract)?.miles ?? 99;
+  for (const acres of [80, 40]) {
+    const ok = applies.filter((a) => a.acres === acres && dollars(v.purse.valueHere - a.cost) >= 25);
+    if (ok.length) return ok.sort((a, b) => milesOf(a) - milesOf(b))[0];
+  }
+  return applies.filter((a) => a.acres === 40).sort((a, b) => milesOf(a) - milesOf(b))[0] ?? null;
 }
 
 // Packet boat, cabin passage when it can afford it, a land looker, rests the sick.
@@ -83,12 +162,20 @@ export function cautious(route, state, acts, { seedIndex }) {
     case "office": {
       if (find(acts, "go-claim")) return find(acts, "go-claim");
       if (foodDays(v) < 8 && find(acts, "buy:flour")) return find(acts, "buy:flour");
+      if (find(acts, "pay:exchange")) return find(acts, "pay:exchange");
       if (find(acts, "pay:notes")) return find(acts, "pay:notes");
       if (find(acts, "pay:coin")) return find(acts, "pay:coin");
       if (v.land.applied?.ready) return find(acts, "work") ?? find(acts, "withdraw");
       if (find(acts, "wait")) return find(acts, "wait");
-      if (find(acts, "hire-looker") && money > 90) return find(acts, "hire-looker");
-      const enough = v.land.candidates.filter((c) => !c.poor).length >= 2 || (v.land.candidates.length && v.deadline.daysLeft < 30);
+      if (find(acts, "hire-looker") && money > 95) return find(acts, "hire-looker");
+      const ranked = [...v.land.candidates].sort((a, b) => scoreNotes(b) - scoreNotes(a));
+      const best = ranked[0];
+      const bestScore = best ? scoreNotes(best) : -100;
+      if (best && !best.looked && !best.lookerChecked && v.deadline.daysLeft > 22 && !v.snow) {
+        const w = find(acts, `walk:${best.id}`);
+        if (w) return w;
+      }
+      const enough = bestScore >= 6 || (v.land.candidates.length && v.deadline.daysLeft < 25);
       if (enough || !find(acts, "explore")) {
         const a = bestTractAction(acts, v, "safe");
         if (a) return a;
@@ -99,6 +186,7 @@ export function cautious(route, state, acts, { seedIndex }) {
     }
     case "claim":
       if (foodDays(v) < 5 && find(acts, "buy:provisions")) return find(acts, "buy:provisions");
+      if (find(acts, "exchange") && v.land.shelter < 20 && v.deadline.daysLeft > 22 && !v.snow && money > 30) return find(acts, "exchange");
       if (anyoneLow(v, 35)) return find(acts, "rest");
       if (v.snow || v.land.shelter < 60) {
         const hands = find(acts, "hire-hands");
@@ -255,12 +343,13 @@ function winterWeekPick(route, state, acts, v, { coinWant }) {
 function springOffice(route, state, acts, ctx) {
   const v = view(route, state);
   if (foodDays(v) < 8 && find(acts, "buy:flour")) return find(acts, "buy:flour");
+  if (find(acts, "pay:exchange")) return find(acts, "pay:exchange");
   if (find(acts, "pay:coin")) return find(acts, "pay:coin");
   if (v.land.applied?.ready) return find(acts, "broker:coin") ?? find(acts, "work") ?? find(acts, "withdraw");
   if (find(acts, "wait")) return find(acts, "wait");
   const forty = acts.filter((a) => a.enabled && a.type === "apply" && a.acres === 40);
-  const good = forty.filter((a) => !v.land.candidates.find((c) => c.id === a.tract)?.poor);
-  if (good.length || (forty.length && !find(acts, "explore"))) return (good[0] ?? forty[0]);
+  const ranked = forty.sort((a, b) => scoreNotes(v.land.candidates.find((c) => c.id === b.tract)) - scoreNotes(v.land.candidates.find((c) => c.id === a.tract)));
+  if (ranked.length) return ranked[0];
   if (v.purse.coin < 5000 && find(acts, "broker:coin")) return find(acts, "broker:coin");
   return find(acts, "explore") ?? find(acts, "work") ?? find(acts, "rest");
 }
@@ -437,4 +526,65 @@ export function carelessSteady(route, state, acts, ctx) {
   return a?.id === "go" && a.paces ? { ...a, pace: "steady" } : a;
 }
 
-Object.assign(STRATEGIES, { careful, careless, carelessDeck, carelessSteady, randomMain, holdLot, carefulDetroit, carefulChicago, carefulOhio, carefulHome, carefulKin, sendsHome });
+// Phase C1 reading-gap pair: identical road and claim play, differing ONLY at the land office.
+// carefulReading reads the 1825-26 field notes via view() (scoreNotes), walks out on ambiguous
+// tracts, avoids swamps/marshes, and exchanges a bad pick if caught early.
+export function carefulReading(route, state, acts, ctx) {
+  if (state.phase === "start") return startPick(acts, ctx.seedIndex);
+  if (state.phase === "office" && !state.pending) {
+    const v = view(route, state);
+    if (find(acts, "go-claim")) return find(acts, "go-claim");
+    if (foodDays(v) < 8 && find(acts, "buy:flour")) return find(acts, "buy:flour");
+    if (find(acts, "pay:exchange")) return find(acts, "pay:exchange");
+    if (find(acts, "pay:notes")) return find(acts, "pay:notes");
+    if (find(acts, "pay:coin")) return find(acts, "pay:coin");
+    if (v.land.applied?.ready) return find(acts, "work") ?? find(acts, "withdraw");
+    if (find(acts, "wait")) return find(acts, "wait");
+    const ranked = [...v.land.candidates].sort((a, b) => scoreNotes(b) - scoreNotes(a));
+    const best = ranked[0];
+    const bestScore = best ? scoreNotes(best) : -100;
+    if (best && !best.looked && !best.lookerChecked && bestScore >= 0 && bestScore < 11 && v.deadline.daysLeft > 22 && !v.snow) {
+      const w = find(acts, `walk:${best.id}`);
+      if (w) return w;
+    }
+    if (bestScore < 5 && find(acts, "explore") && v.deadline.daysLeft > 20 && !v.snow) return find(acts, "explore");
+    const a = bestTractAction(acts, v, "safe");
+    if (a) return a;
+    if (find(acts, "broker:coin")) return find(acts, "broker:coin");
+    return find(acts, "work") ?? find(acts, "explore") ?? find(acts, "rest");
+  }
+  return cautious(route, state, acts, ctx);
+}
+
+// nearestPick: same road and claim play as carefulReading, but ignores the field notes,
+// never hires a looker, never walks out, never exchanges, and enters the nearest open tract.
+export function nearestPick(route, state, acts, ctx) {
+  if (state.phase === "start") return startPick(acts, ctx.seedIndex);
+  if (state.phase === "office" && !state.pending) {
+    const v = view(route, state);
+    if (find(acts, "go-claim")) return find(acts, "go-claim");
+    if (foodDays(v) < 8 && find(acts, "buy:flour")) return find(acts, "buy:flour");
+    if (find(acts, "pay:notes")) return find(acts, "pay:notes");
+    if (find(acts, "pay:coin")) return find(acts, "pay:coin");
+    if (v.land.applied?.ready) return find(acts, "work") ?? find(acts, "withdraw");
+    if (find(acts, "wait")) return find(acts, "wait");
+    const a = nearestTractAction(acts, v);
+    if (a) return a;
+    if (find(acts, "broker:coin")) return find(acts, "broker:coin");
+    return find(acts, "plat") ?? find(acts, "explore") ?? find(acts, "work") ?? find(acts, "rest");
+  }
+  if (state.phase === "claim" && !state.pending) {
+    const v = view(route, state);
+    const money = dollars(v.purse.valueHere);
+    if (foodDays(v) < 5 && find(acts, "buy:provisions")) return find(acts, "buy:provisions");
+    if (anyoneLow(v, 35)) return find(acts, "rest");
+    if (v.snow || v.land.shelter < 60) {
+      const hands = find(acts, "hire-hands");
+      if (hands && money - dollars(hands.cost) > 15) return hands;
+    }
+    return find(acts, "build");
+  }
+  return cautious(route, state, acts, ctx);
+}
+
+Object.assign(STRATEGIES, { careful, careless, carelessDeck, carelessSteady, randomMain, holdLot, carefulDetroit, carefulChicago, carefulOhio, carefulHome, carefulKin, sendsHome, carefulReading, nearestPick });

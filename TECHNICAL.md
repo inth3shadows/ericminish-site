@@ -140,14 +140,31 @@ games/
   "stranded" endings. Dated news (the Detroit suspension, 16 May 1837) stops
   any multi-day advance on its day (a winter week, grief days, a wagon
   repair). Chicago money is Illinois paper, which falls with the Illinois
-  banks (29 May 1837), not Detroit's. The route is at version 3, so P1 and
-  Phase A saves are refused cleanly ("old route version"); a version 3 save
-  from before Illinois paper loads with none.
+  banks (29 May 1837), not Detroit's.
+- **Pick land from the notes (Phase C1) and citations housekeeping (C0).**
+  Arriving at the Bronson or Lima land office populates the surveyor's book with
+  open tracts whose count and prime share shrink with the date; close-in
+  unentered tracts are more often wet or marsh. Each tract carries hidden
+  ground truth (`landType`, `soilRate`, `water`, `swampShare`, `seasonalMarsh`,
+  `timber`, `yellowOpenings`) and deterministic 1825–26 field notes generated
+  by `mechanics/survey.js` (labelled fiction, Mullett or Sibley style), while
+  real 1825–26 Mullett and Sibley quotes appear only in history notes. Players
+  can enter from notes alone, walk out (`walk:<id>`, costing days with rival
+  risk), hire a looker (`hire-looker`, fee invented per r4 §11), buy a standing
+  speculator offer (`buy-spec`), or exchange a bad claim for $5 (Vorce 1834,
+  Durant p. 420) plus 3 days (`exchange`). Swamp share raises ague risk at the
+  claim, timber/swamp shape cabin `buildRate`, and land type/soil rate shape
+  the settled epilogue. `ui/notebook.js` renders a keyboard-navigable
+  (`[`, `]`, arrows) and mobile-safe Surveyor's Notebook at the land office.
+  PC18 p. 372 prices and notes are attributed to James H. Lawrence. The route
+  is at version 4, so v1–v3 saves are refused cleanly (`"old route version"`).
   The interface is in `games/michigan-fever/API.md`.
 - **Tests.** `node --test games/*/test/*.test.mjs` runs the engine units, the
   route rules, the drive-on checks, the depth systems (`test/depth.test.mjs`),
-  the paths (`test/paths.test.mjs`), the review regressions
-  (`test/regressions.test.mjs`, `test/review-pb.test.mjs`,
+  the paths (`test/paths.test.mjs`), the Phase C0/C1 land-notes suite and
+  1,500-seed reading gap (`test/land-notes.test.mjs`: careful note-reading beats
+  nearest-tract pick by at least 8 percentage points on tier 2), the review
+  regressions (`test/regressions.test.mjs`, `test/review-pb.test.mjs`,
   `test/review-pc.test.mjs`), the pace trade-off
   (`test/pace-*.test.mjs`: pushing grueling while under 40 or 45 fatigue must
   not beat a steady pace, and grueling everywhere must lose clearly), and the

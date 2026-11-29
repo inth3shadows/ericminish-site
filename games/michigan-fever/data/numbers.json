@@ -672,7 +672,7 @@
     "value": 10,
     "unit": "USD",
     "tag": "invented",
-    "note": "Land-looker pay is unsourced (research Unresolved #8)."
+    "note": "Land-looker fee is UNRESOLVED in Michigan (r4 §11: only the Vermontville $400 colony assessment is recorded); invented."
   },
   {
     "id": "price.land",
@@ -1273,10 +1273,10 @@
   },
   {
     "id": "land.maxCandidates",
-    "value": 3,
+    "value": 6,
     "unit": "tracts",
     "tag": "invented",
-    "note": "Tracts a family keeps in mind at once."
+    "note": "Maximum tracts kept in mind at once, including open tracts in the surveyor's book plus explored and plat tracts. Invented."
   },
   {
     "id": "land.w.openings",
@@ -1336,10 +1336,10 @@
   },
   {
     "id": "land.queue.max",
-    "value": 12,
+    "value": 14,
     "unit": "days",
     "tag": "invented",
-    "note": "Longest wait at the window in the game."
+    "note": "Longest wait at the window in the game. Retuned in Phase C1 (12 to 14) with the office book."
   },
   {
     "id": "land.conflict.p",
@@ -1836,7 +1836,7 @@
     "value": 0.25,
     "unit": "USD/lb",
     "tag": "src",
-    "source": "Michigan Pioneer and Historical Collections vol. 18 (1891), p. 372",
+    "source": "James H. Lawrence, \"Pioneer Recollections\", Michigan Pioneer and Historical Collections vol. 18 (1891), pp. 361-375, p. 372",
     "url": "https://archive.org/details/michiganpioneerh0018unse",
     "confidence": "likely",
     "note": "\"before the summer of 1837 was over pork was worth twenty-five cents per pound\" (Branch County, a recollection 54 years on)."
@@ -1846,7 +1846,7 @@
     "value": 1,
     "unit": "USD/bushel",
     "tag": "src",
-    "source": "Michigan Pioneer and Historical Collections vol. 18 (1891), p. 372",
+    "source": "James H. Lawrence, \"Pioneer Recollections\", Michigan Pioneer and Historical Collections vol. 18 (1891), pp. 361-375, p. 372",
     "url": "https://archive.org/details/michiganpioneerh0018unse",
     "confidence": "likely",
     "note": "\"potatoes were one dollar per bushel\", same recollection, summer 1837."
@@ -1856,10 +1856,10 @@
     "value": 10,
     "unit": "USD/barrel",
     "tag": "src",
-    "source": "Michigan Pioneer and Historical Collections vol. 18 (1891), p. 372",
+    "source": "James H. Lawrence, \"Pioneer Recollections\", Michigan Pioneer and Historical Collections vol. 18 (1891), pp. 361-375, p. 372",
     "url": "https://archive.org/details/michiganpioneerh0018unse",
     "confidence": "likely",
-    "note": "Salt at $10 a barrel in the winter of 1836-37 (Lawrence recollection)."
+    "note": "Salt at $10 a barrel in the winter of 1836-37 (James H. Lawrence recollection)."
   },
   {
     "id": "food.provisions.porkLb",
@@ -3119,5 +3119,158 @@
     "unit": "USD/barrel",
     "tag": "invented",
     "note": "A barrel of flour in a winter town (Detroit, Chicago) once the lakes close and nothing comes in by water. Invented: no Detroit winter price is sourced (r3 §7); $20 is the 1836-37 interior scarcity price (History of Calhoun County, round 2)."
+  },
+  {
+    "id": "land.exchange.fee",
+    "value": 5,
+    "unit": "USD",
+    "tag": "src",
+    "source": "Samuel W. Durant, History of Kalamazoo County, Michigan (1880), p. 420",
+    "url": "https://archive.org/details/bad0947.0001.001.umich.edu",
+    "confidence": "likely",
+    "note": "Carlo Vorce entered 160 acres in Pavilion in 1834 without examining it, found 80 acres of swamp, and was told at the land office he could exchange it for $5."
+  },
+  {
+    "id": "spec.price.prairie",
+    "value": 10,
+    "unit": "USD/acre",
+    "tag": "src",
+    "source": "Blois, Gazetteer of the State of Michigan (1838), p. 418",
+    "url": "https://archive.org/details/gazetteerofstate01bloi",
+    "confidence": "likely",
+    "note": "Speculator prairie and plains price in 1836 ($10-15 an acre; a Jackson County farmer letter in Blois p. 418 cites $10 an acre for plains)."
+  },
+  {
+    "id": "land.book.early",
+    "value": 4,
+    "unit": "tracts",
+    "tag": "invented",
+    "note": "Open tracts in the office surveyor's book early in the autumn, before the rush narrowed the pool (Blois p. 226). Invented."
+  },
+  {
+    "id": "land.book.mid",
+    "value": 3,
+    "unit": "tracts",
+    "tag": "invented",
+    "note": "Open tracts remaining in the office book from late October as prime land is taken up. Invented."
+  },
+  {
+    "id": "land.book.late",
+    "value": 2,
+    "unit": "tracts",
+    "tag": "invented",
+    "note": "Open tracts remaining in the office book late in the season, reflecting 'public lands are mostly taken up' (Blois p. 226). Invented."
+  },
+  {
+    "id": "land.book.midDate",
+    "value": "1836-10-25",
+    "unit": "date",
+    "tag": "invented",
+    "note": "Date after which the open-tract pool thins as autumn land entries accumulate; no daily Bronson tract count is sourced. Invented."
+  },
+  {
+    "id": "land.book.lateDate",
+    "value": "1836-11-15",
+    "unit": "date",
+    "tag": "invented",
+    "note": "Date after which few prime tracts remain open in the office book; invented."
+  },
+  {
+    "id": "land.prime.early",
+    "value": 0.65,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Chance an early-autumn open tract is dry, sound land rather than marsh or wet prairie. Invented."
+  },
+  {
+    "id": "land.prime.mid",
+    "value": 0.5,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Chance a mid-season open tract is dry, sound land as choice tracts are entered. Invented."
+  },
+  {
+    "id": "land.prime.late",
+    "value": 0.35,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Chance a late-season open tract is dry, sound land; remaining open ground is more often wet or swampy. Invented."
+  },
+  {
+    "id": "land.closeBadBoost",
+    "value": 0.38,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Extra chance a close-in unentered tract near the office is marsh or wet prairie, because settlers entered the dry close land first (Blois p. 226). Invented."
+  },
+  {
+    "id": "land.seasonalMarshP",
+    "value": 0.45,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Share of marsh or wet-prairie tracts that are seasonal marshes, 'measurably dry' in autumn (Blois p. 26); no frequency is sourced. Invented."
+  },
+  {
+    "id": "land.yellowOpeningsP",
+    "value": 0.35,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Share of oak-openings tracts with yellow soil that looks second- or third-rate yet is first-rate wheat land (Blois p. 25); no frequency is sourced. Invented."
+  },
+  {
+    "id": "land.walk.milesPerDay",
+    "value": 10,
+    "unit": "miles/day",
+    "tag": "invented",
+    "note": "Miles out from the office per day spent walking out to view a tract and returning (Kirkland pp. 45-47 took 4 days on a longer hunt). Invented."
+  },
+  {
+    "id": "land.walk.rivalP",
+    "value": 0.18,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Chance a rival files on a tract while you walk out to inspect it (Hubbard p. 95 records the race, not a rate). Invented."
+  },
+  {
+    "id": "land.looker.conflictMult",
+    "value": 0.6,
+    "unit": "multiplier",
+    "tag": "invented",
+    "note": "Multiplier on window conflict and rival-filing risk when a land looker guides you to less-contested sections. Invented."
+  },
+  {
+    "id": "land.exchange.days",
+    "value": 3,
+    "unit": "days",
+    "tag": "invented",
+    "note": "Days lost riding back to the office to exchange a bad tract for $5 (Vorce's 1834 fee is sourced in Durant p. 420; days lost are invented)."
+  },
+  {
+    "id": "ague.swampMult",
+    "value": 3.2,
+    "unit": "multiplier",
+    "tag": "invented",
+    "note": "Extra ague risk at the claim per unit of swampShare; mosquitoes infested low wet places and marshes (Fuller p. 46), but no multiplier is sourced. Invented."
+  },
+  {
+    "id": "shelter.thinTimberMult",
+    "value": 0.88,
+    "unit": "multiplier",
+    "tag": "invented",
+    "note": "Slower cabin work on thinly timbered burr-oak plains, which often lacked building timber near the site (Fuller p. 41). Invented."
+  },
+  {
+    "id": "land.swamp.shelterPenalty",
+    "value": 0.45,
+    "unit": "multiplier",
+    "tag": "invented",
+    "note": "Extra shelter-building slowdown proportional to swampShare on a wet or marshy tract. Invented."
+  },
+  {
+    "id": "land.conflict.unseenMult",
+    "value": 1.6,
+    "unit": "multiplier",
+    "tag": "invented",
+    "note": "Higher window-conflict risk when entering a tract from 11-year-old notes alone without walking out or hiring a looker (Hubbard p. 95; Blois p. 226). Invented."
   }
 ]

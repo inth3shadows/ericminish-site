@@ -22,7 +22,7 @@ import { money } from "/games/michigan-fever/mechanics/purse.js"; // cents -> "$
 | `step(route, state, action)` | `{ state, beats }` | `action` is an object from `availableActions` (or just its `id`). Returns a **new** state; the old one is untouched. |
 | `view(route, state)` | `View` | HUD data (date, place, purse, family, land, deadline). Plain JSON. |
 | `saveGame(state, { slot })` | `boolean` | `slot` is `"auto"` (default) or `"main"`. `false` if storage is missing, full or blocked (private mode). Never throws. |
-| `loadGame(route, { slot })` | `{ ok: true, state }` or `{ ok: false, reason }` | Reasons: `"no storage"`, `"empty"`, `"unreadable"`, `"unknown format"`, `"different route"`, `"old engine version"`, `"old route version"`, `"damaged"` (the state is not shaped like a game state, a queued consequence names an unknown event, has neither a due day nor a place, or has a malformed `unless`, the route's own fields are malformed (ties, letters, fatigue, the pace), or the route's view or actions throw on it). The route is at version 3 (P2 Phase B: the paths and the tiers), so a P1 or Phase A save is refused as `"old route version"`. A save naming an unknown path, or with a malformed kin, lot or date home, is `"damaged"`. |
+| `loadGame(route, { slot })` | `{ ok: true, state }` or `{ ok: false, reason }` | Reasons: `"no storage"`, `"empty"`, `"unreadable"`, `"unknown format"`, `"different route"`, `"old engine version"`, `"old route version"`, `"damaged"` (the state is not shaped like a game state, a queued consequence names an unknown event, has neither a due day nor a place, or has a malformed `unless`, the route's own fields are malformed (ties, letters, fatigue, the pace, land candidates/notes/tract), or the route's view or actions throw on it). The route is at version 4 (Phase C1: pick land from the notes), so v1–v3 saves are refused as `"old route version"`. A save naming an unknown path, or with a malformed kin, lot, date home, or land candidate/tract is `"damaged"`. |
 | `hasSave(route.id, { slot })`, `clearSave(route.id, { slot })` | `boolean` | Storage keys are `trail:michigan-fever:auto` and `trail:michigan-fever:main`. |
 | `serialize(state)` / `deserialize(route, text)` | string / like `loadGame` | For a copy-paste or file export, if wanted. |
 
@@ -76,8 +76,8 @@ type Action = {
 | `buy`, `sell`, `broker`, `letter`, `work`, `dose`, `repair` | towns, the road, the claim (`repair:slow` held up by the Detroit news on 16 May is offered again with the days it has left) | `buy-yoke` (Albany, Buffalo, Detroit, Bronson: the end of every leg the family drives that has road after it; not at the claim, where no leg starts) is offered while the team is short an ox (`view.gear.short`). `week:work` and `week:rest` (type `work` and `rest`, `days: 7`) are a week in a winter town (Detroit, Chicago). |
 | `pivot` | `pivot:detroit` (Detroit, from 1 November or once Bronson by 15 December looks unlikely), `pivot:chicago` (Detroit; Buffalo before the lakes close), `pivot:home` (Buffalo, Detroit, Bronson before land is paid) | Opens the pivot's confirm (an event). See "The paths". The UI groups them as "Change course". |
 | `lot` | Chicago | `lot:cash`, `lot:credit` (the money down), `lot:sell` (this week's buyer). The UI groups them as "The town lot". |
-| `explore`, `apply`, `wait`, `pay` | the land office (Bronson; Lima on the Ohio path). At Chicago, `farm:40` and `farm:80` (type `apply`, no `tractId`) enter prairie 9 miles out and set out for it; they are shown disabled, with the reason, while the town lot is held (PC4: sell it or let it go first). | `apply` has `tractId` (stable for the visit, e.g. `"t2"`), `tractLabel` (e.g. "prairie, 7 miles out, dry, good soil"), `acres`, and `tract` (same as `tractId`, kept for older callers). The UI groups by `tractId`. "Withdraw" is also `type: "apply"` but has no `tractId`. |
-| `build` | the claim | |
+| `explore`, `walk`, `spec`, `apply`, `wait`, `pay` | the land office (Bronson; Lima on the Ohio path). At Chicago, `farm:40` and `farm:80` (type `apply`, no `tractId`) enter prairie 9 miles out and set out for it; they are shown disabled, with the reason, while the town lot is held (PC4: sell it or let it go first). | `apply` has `tractId` (stable for the visit, e.g. `"t2"`), `tractLabel`, `acres`, and `tract` (same as `tractId`). `walk:<id>` (`type: "walk"`, grouped as "Walk out and look") spends days to inspect a candidate tract, revealing ground notes with a rival-filing risk (Hubbard p. 95). `buy-spec` (`type: "spec"`, shown in "Enter land") buys the office's standing 40-acre speculator offer (dry ground, no queue wait; records `land.coin` per PB6). After a Vorce $5 exchange (`exchangeAcres > 0`), `apply` and `pay:exchange` use the acreage credit at $0 extra land cost. "Withdraw" is also `type: "apply"` with no `tractId`. |
+| `build`, `exchange` | the claim | `exchange` (once per journey, on a `poor` tract before finishing the cabin, main and Ohio paths): pays the $5 fee (Vorce 1834, Durant p. 420) and spends days returning to the land office with an acreage credit to enter another tract from the surveyor's book; cabin progress is lost. |
 
 **Start with player-edited names.** Send the start action with extra fields:
 
@@ -193,7 +193,12 @@ at home (and letters that went to the dead-letter office); show them apart from 
   snow: bool, winterWarning: null | daysLeft,   // snow: from the first snow to the thaw (1 April 1837); winterWarning on the main route and the Ohio path only
   path: null | { id, label },                   // the path taken (Phase B)
   lot: null | { price, paid, owed, market, offer, held, sold, soldFor, forfeit },   // the Chicago town lot, cents
-  land: { looker, candidates[{id,kind,label,miles,known,poor}], applied, paid, acres, tract, shelter (0-100), receiverTakesNY, conflicts },
+  land: {
+    looker,
+    candidates[{ id, kind, label, miles, known, looked, lookerChecked, poor, surveyStyle, notes, walkNote, lookerNote, revealed }],
+    applied, paid, acres, tract: null | { kind, landType, soilRate, label },
+    shelter (0-100), receiverTakesNY, conflicts, exchanged, exchangeAcres, specOffer
+  },
   decisions, over
 }
 ```
@@ -323,3 +328,30 @@ home is bought in a town: on the road or the water the family must reach the nex
 The tier simulation (`test/tiers-*.test.mjs`) prints the table per strategy. The main route bands are over
 1,500 careful games; each path's band is over the games that took the path (n is printed). The kin path ends
 on arrival, so its games run about 50 decisions, under the 70-180 target; this is reported, not asserted.
+
+## Pick land from the notes (Phase C1)
+
+Arriving at Bronson (or Lima on the Ohio path) opens the office surveyor's book with open tracts (`via: "book"`),
+whose pool size and share of prime dry tracts shrink with the date ("public lands are mostly taken up", Blois
+p. 226; close-in unentered tracts are disproportionately wet or marsh). Each tract carries hidden truth
+(`landType`: `prairie`, `burr_oak_plains`, `oak_openings`, `beech_maple`, `wet_prairie`, `marsh`; `soilRate`
+1–3; `water`; `swampShare`; `seasonalMarsh`; `timber`; `yellowOpenings`; `surveyStyle`) and deterministic
+1825–26 field notes (`mechanics/survey.js`) labelled fiction (`"Field notes written for the game in the style
+of the 1825-26 Michigan surveys"`), in Mullett (`first/second/third rate`) or Sibley (`rich/good/poor`) style.
+Real 1825–26 lines from Mullett (7 Nov. 1825, Climax Twp.) and Sibley (c. 1826, Comstock Twp.) appear only as
+cited `"What really happened"` history notes (`text.officeNotes`, `confidence: "likely"`).
+
+Honest misleading cues: notes are 10–11 years old in 1836; a seasonal marsh reads "measurably dry" in autumn
+notes and dry-autumn walks without a looker (Blois p. 26); yellow openings soil looks second- or third-rate in
+notes yet is first-rate wheat land (Blois p. 25). Players may enter from the notes alone (`apply`), walk out
+(`walk:<id>`, costing days with rival-filing risk per Hubbard p. 95), hire a land looker (`hire-looker`, fee
+invented per r4 §11, exposing seasonal marshes and yellow openings and lowering conflict odds), buy the
+standing speculator offer (`buy-spec`, markup price, no wait), or after discovering a bad pick on the claim,
+pay the $5 Vorce exchange fee (Durant p. 420) plus 3 days (`exchange`) to return to the office with an acreage
+credit. Swamp share raises ague onset at the claim (`health.js`), timber and swamp shape `buildRate`
+(`landoffice.js`), and soil rate and land type shape the settled epilogue.
+
+In the browser, `ui/notebook.js` renders the Surveyor's Notebook when at the land office (`phase === "office"`),
+one page per tract, with Prev/Next buttons and `[` / `]` or `ArrowLeft` / `ArrowRight` paging (no collision with
+`1..9`, `Esc`, or `Space`). `test/land-notes.test.mjs` verifies C0 citations, schema v4, mechanics, purity, and
+the 1,500-seed reading gap (`carefulReading` beats `nearestPick` by ≥ 8 percentage points on tier 2).

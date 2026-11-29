@@ -11,6 +11,7 @@ import { createScene, artFor } from "./scene.js";
 import { createAtmos } from "./atmos.js";
 import { createAmbience, mixFor } from "./audio.js";
 import { createHud, shortDate } from "./hud.js";
+import { createNotebook } from "./notebook.js";
 import { arrange, render as renderActions } from "./actions.js";
 import { el, icon, wait } from "./dom.js";
 import * as store from "./store.js";
@@ -48,7 +49,9 @@ const foot = el("div", { class: "mf-foot" });
 const noteBtn = el("button", { class: "mf-note-btn", type: "button", hidden: true }, NOTE_LABEL);
 const contBtn = el("button", { class: "mf-continue", type: "button", hidden: true, "aria-label": "Continue (Space)" }, el("span", {}, "Continue"), el("span", { class: "mf-key", "aria-hidden": "true" }, "Space"));
 foot.append(noteBtn, contBtn);
-bottom.append(line, actionsBox, foot);
+bottom.append(line);
+const notebook = createNotebook(bottom);
+bottom.append(actionsBox, foot);
 const veil = el("div", { class: "mf-veil", hidden: true, role: "dialog", "aria-modal": "true", "aria-label": "A death in the family" });
 const drawer = el("aside", { class: "mf-drawer", hidden: true, "aria-label": NOTE_LABEL });
 const menu = el("div", { class: "mf-menu", hidden: true, role: "dialog", "aria-modal": "true", "aria-label": "Menu" });
@@ -239,7 +242,7 @@ contBtn.addEventListener("click", () => onAdvance());
 // A click on the open scene (not on a control) advances the narration.
 ui.addEventListener("click", (e) => {
   audio.unlock();
-  if (e.target.closest("button, a, input, label, .mf-drawer, .mf-sheet, .mf-menu, .mf-hud, .mf-actions")) return;
+  if (e.target.closest("button, a, input, label, .mf-drawer, .mf-sheet, .mf-menu, .mf-hud, .mf-actions, .mf-notebook")) return;
   onAdvance();
 });
 
@@ -467,6 +470,7 @@ function ending(j, b) {
   again.focus({ preventScroll: true });
   bottom.hidden = true;
   noteBtn.hidden = true;
+  notebook.hide();
 }
 
 // ---------------------------------------------------------------- beats
@@ -612,6 +616,7 @@ function showActions() {
     acts.splice(goAt + 1, 0, { id: "drive-on", type: "travel", label, forward: true, enabled: c.ok, reason: c.reason });
   } else paceChoice = null;
   hud.render(v, acts, { pace: paceChoice });
+  notebook.render(v, { pending: Boolean(state.pending) });
   topItems = arrange(acts, { pace: paceChoice });
   groupStack = [];
   line.classList.add("is-dim");
@@ -650,6 +655,7 @@ function stumble(j, err) {
   card.classList.remove("is-on");
   contBtn.hidden = true;
   bottom.hidden = false;
+  notebook.hide();
   hud.toggleSheet(false);
   setLine(BROKEN_LINE, { animate: false });
   topItems = [{ id: "new", label: "Begin a new journey", forward: true, enabled: true }];
@@ -678,6 +684,7 @@ async function act(action) {
     audio.unlock();
     actionsBox.hidden = true;
     actionsBox.replaceChildren();
+    notebook.hide();
     buttons = [];
     hud.toggleSheet(false);
     said = false;
@@ -775,6 +782,7 @@ async function driveLapse() {
     }
     actionsBox.hidden = true;
     actionsBox.replaceChildren();
+    notebook.hide();
     buttons = [];
     tod = "day";
     await applyScene(j);
@@ -804,6 +812,7 @@ function titleScreen() {
   ui.classList.add("is-bare");
   bottom.hidden = false;
   noteBtn.hidden = true;
+  notebook.hide();
   card.replaceChildren(
     el("p", { class: "mf-title" }, "Michigan Fever"),
     el("p", { class: "mf-title-year" }, "1836"),
@@ -868,6 +877,7 @@ async function begin() {
     bottom.hidden = false;
     actionsBox.hidden = true;
     noteBtn.hidden = true;
+    notebook.hide();
     notes = [];
     latestNote = null;
     noteAge = 0;
@@ -1081,6 +1091,11 @@ document.addEventListener("keydown", (e) => {
     return openMenu();
   }
   if (typing || !menu.hidden || !drawer.hidden) return;
+  if (notebook.visible() && veil.hidden && !journeys.waiting() && (e.key === "[" || e.key === "ArrowLeft" || e.key === "]" || e.key === "ArrowRight")) {
+    e.preventDefault();
+    notebook.turn(e.key === "[" || e.key === "ArrowLeft" ? -1 : 1);
+    return;
+  }
   if (e.key === " " || e.key === "Enter") {
     const onControl = t instanceof HTMLButtonElement || t instanceof HTMLAnchorElement;
     // Held keys, or a press that lands just as the buttons appear, do not choose.

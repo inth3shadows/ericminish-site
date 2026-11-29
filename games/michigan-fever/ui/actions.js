@@ -12,10 +12,10 @@ import { el } from "./dom.js";
 
 const MAX_TOP = 5;
 const PRIMARY_TYPES = new Set(["start", "choose", "travel", "board", "build", "explore", "wait", "pay", "dose"]);
-const PRIMARY_IDS = new Set(["buy-team", "hire-teamster", "hire-looker", "sabbath"]);
+const PRIMARY_IDS = new Set(["buy-team", "hire-teamster", "hire-looker", "sabbath", "exchange"]);
 const TRADE = new Set(["buy", "sell", "broker"]);
 const STAY = new Set(["rest", "work", "letter"]);
-const GROUP_LABEL = { land: "Enter land", trade: "Buy and trade", stay: "Lodging and work", post: "Post office", lot: "The town lot", pivot: "Change course", more: "More" };
+const GROUP_LABEL = { land: "Enter land", walk: "Walk out and look", trade: "Buy and trade", stay: "Lodging and work", post: "Post office", lot: "The town lot", pivot: "Change course", more: "More" };
 const PACE_WORD = { steady: "steady", hard: "hard", grueling: "grueling" };
 
 // The pace group: one item per pace, the chosen one marked. Picking one sets
@@ -29,27 +29,30 @@ export function paceGroup(go, pace) {
   };
 }
 
-const isLandApply = (a) => a.type === "apply" && a.tractId != null;
+const isLandApply = (a) => (a.type === "apply" && a.tractId != null) || a.type === "spec";
 
 // Nest land applications by tract (the route gives tractId and tractLabel):
-// "prairie, 7 miles out" -> 40 / 80 / 160 acres.
+// "prairie, 7 miles out" -> 40 / 80 / 160 acres. Speculator offers stay un-nested at the end.
 function landItems(applies) {
-  if (applies.length <= 3) return applies;
+  const specs = applies.filter((a) => a.tractId == null);
+  const tracts = applies.filter((a) => a.tractId != null);
+  if (tracts.length <= 3) return [...tracts, ...specs];
   const byTract = new Map();
-  for (const a of applies) {
+  for (const a of tracts) {
     if (!byTract.has(a.tractId)) byTract.set(a.tractId, []);
     byTract.get(a.tractId).push(a);
   }
-  return [...byTract.values()].map((list) => {
+  const grouped = [...byTract.values()].map((list) => {
     const enabled = list.some((a) => a.enabled);
     return {
       group: `tract:${list[0].tractId}`,
       label: list[0].tractLabel.charAt(0).toUpperCase() + list[0].tractLabel.slice(1),
       enabled,
       reason: enabled ? null : list[0].reason,
-      items: list.map((a) => ({ ...a, label: `${a.acres} acres${a.cost ? ` (${money(a.cost)})` : ""}` })),
+      items: list.map((a) => ({ ...a, label: `${a.acres} acres${a.cost ? ` (${money(a.cost)})` : " (already paid)"}` })),
     };
   });
+  return [...grouped, ...specs];
 }
 
 export function arrange(actions, { pace = null } = {}) {
@@ -64,9 +67,10 @@ export function arrange(actions, { pace = null } = {}) {
   const room = MAX_TOP - (paces ? 1 : 0);
   if (actions.length <= room && !actions.some(isLandApply)) return withPace(forwardFirst(actions));
   const top = [];
-  const groups = { land: [], trade: [], stay: [], post: [], lot: [], pivot: [], more: [] };
+  const groups = { land: [], walk: [], trade: [], stay: [], post: [], lot: [], pivot: [], more: [] };
   for (const a of actions) {
     if (isLandApply(a)) groups.land.push(a);
+    else if (a.type === "walk") groups.walk.push(a);
     // The pivots (one-way, each with a confirm) sit together under "Change course".
     else if (a.type === "pivot") groups.pivot.push(a);
     else if (a.type === "lot") groups.lot.push(a);
@@ -85,13 +89,13 @@ export function arrange(actions, { pace = null } = {}) {
     groups.more.unshift(...ordered.splice(i, 1));
   }
   // A group of one is just a button, if there is room for it.
-  for (const k of ["pivot", "lot", "post", "trade", "stay", "more"]) {
+  for (const k of ["walk", "pivot", "lot", "post", "trade", "stay", "more"]) {
     if (groups[k].length === 1 && ordered.length + used() <= room) {
       ordered.push(groups[k].pop());
     }
   }
   const out = withPace([...ordered]);
-  for (const k of ["land", "lot", "pivot", "trade", "stay", "post", "more"]) {
+  for (const k of ["land", "walk", "lot", "pivot", "trade", "stay", "post", "more"]) {
     const list = groups[k];
     if (!list.length) continue;
     const items = k === "land" ? landItems(list) : list;

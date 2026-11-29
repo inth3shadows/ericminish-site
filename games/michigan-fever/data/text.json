@@ -734,5 +734,43 @@
         }
       ]
     }
+  },
+  "surveyNoteLabel": "Field notes written for the game in the style of the 1825-26 Michigan surveys",
+  "officeNotes": {
+    "mullett": {
+      "text": "Deputy surveyor John Mullett's real 7 Nov. 1825 notes for Climax Township (T. 3 S. R. 9 W.) read: \"37.00 Enter swamp ... 55.00 Leave swamp ... 72.00 Enter marsh\" and \"Land rolling second rate timber B. W. & Y. Oak / Last half level first rate thinly timbered with Burr Oak.\" Original field notes went to the Surveyor General in Cincinnati; land offices kept plats and tract books, and buyers in 1836 were reading surveys made ten or eleven years earlier.",
+      "source": "John Mullett, field notes, East boundary of T. 3 S. R. 9 W. (Climax Twp., Kalamazoo Co.), 7 Nov. 1825, Archives of Michigan RG 87-155 Exterior Lines vol. 0030, pp. 23-24",
+      "url": "https://michigan.access.preservica.com/uncategorized/SO_b5078bfe-a3b6-41e5-ad9b-c99aef052d65/",
+      "confidence": "likely"
+    },
+    "sibley": {
+      "text": "Sylvester Sibley's c. 1826 interior notes for Comstock Township (T. 2 S. R. 10 W.) rated land in words rather than numbers: \"North Between sec: 2 & 3 ... Land rolling and good / Timber W & Y. Oak\" and \"Land rolling - Soil rich - Timber W & Y. Oak.\" Both styles were used in Kalamazoo County in 1825-26.",
+      "source": "Sylvester Sibley, field notes, Comstock Twp. (T. 2 S. R. 10 W.), c. 1826, Archives of Michigan RG 87-155 Interior Lines vol. 0168",
+      "url": "https://michigan.access.preservica.com/uncategorized/SO_df2769c1-abfb-4b31-a291-09ab42298a84/",
+      "confidence": "likely"
+    },
+    "exchange": {
+      "text": "Carlo Vorce entered 160 acres in Pavilion Township in 1834 without first examining the land, found that 80 acres were swamp, and was told at the land office he could exchange the tract for five dollars — a fee he refused to pay.",
+      "source": "Samuel W. Durant, History of Kalamazoo County, Michigan (1880), p. 420",
+      "url": "https://archive.org/details/bad0947.0001.001.umich.edu",
+      "confidence": "likely"
+    },
+    "rival": {
+      "text": "Bela Hubbard recalled the rush at the Michigan land offices in 1836: \"Often, after an exhausting ride and a still more tedious waiting for his turn, he obtained his chance at the window, only to learn that a more wary applicant had been beforehand with him.\"",
+      "source": "Bela Hubbard, Memorials of a Half-Century (1887), p. 95",
+      "url": "https://archive.org/details/memorialsofhalfc00hubb",
+      "confidence": "likely"
+    }
+  },
+  "landEpilogue": {
+    "yellowOpenings": "The yellow openings soil that looked thin in the old survey proves first-rate wheat ground.",
+    "prairie": "The deep black prairie sod takes heavy teams to break, though the first corn comes up rich.",
+    "burr_oak_plains": "The burr-oak plains plough like an orchard, though logs and fence rails have to be hauled from the edge of the timber.",
+    "oak_openings": "The dry oak openings lie clean of underbrush and make good wheat land once the sward is broken.",
+    "beech_maple_good": "Under the walnut and sugar maple the soil is deep; clearing fields with an axe will take years, but grass and potatoes do well from the first.",
+    "beech_maple_poor": "The soft-maple and beech timber gave logs for the cabin, though the grey sand under it yields thin crops.",
+    "wet_prairie": "The low prairie gives wild hay in abundance, though the ground stays too wet for wheat until it can be ditched.",
+    "seasonal_marsh": "The low flat that lay dry in autumn stands under water when the spring thaw comes; half the entry is marsh.",
+    "marsh": "Much of the entry turns out to be tamarack swamp and marsh, wet the year round."
   }
 }
