@@ -77,7 +77,7 @@ type Action = {
 | `pivot` | `pivot:detroit` (Detroit, from 1 November or once Bronson by 15 December looks unlikely), `pivot:chicago` (Detroit; Buffalo before the lakes close), `pivot:home` (Buffalo, Detroit, Bronson before land is paid) | Opens the pivot's confirm (an event). See "The paths". The UI groups them as "Change course". |
 | `lot` | Chicago | `lot:cash`, `lot:credit` (the money down), `lot:sell` (this week's buyer). The UI groups them as "The town lot". |
 | `explore`, `walk`, `spec`, `apply`, `wait`, `pay` | the land office (Bronson; Lima on the Ohio path). At Chicago, `farm:40` and `farm:80` (type `apply`, no `tractId`) enter prairie 9 miles out and set out for it; they are shown disabled, with the reason, while the town lot is held (PC4: sell it or let it go first). | `apply` has `tractId` (stable for the visit, e.g. `"t2"`), `tractLabel`, `acres`, and `tract` (same as `tractId`). `walk:<id>` (`type: "walk"`, grouped as "Walk out and look") spends days to inspect a candidate tract, revealing ground notes with a rival-filing risk (Hubbard p. 95). `buy-spec` (`type: "spec"`, shown in "Enter land") buys the office's standing 40-acre speculator offer (dry ground, no queue wait; records `land.coin` per PB6). After a Vorce $5 exchange (`exchangeAcres > 0`), `apply` and `pay:exchange` use the acreage credit at $0 extra land cost. "Withdraw" is also `type: "apply"` with no `tractId`. |
-| `build`, `exchange` | the claim | `exchange` (once per journey, on a `poor` tract before finishing the cabin, main and Ohio paths): pays the $5 fee (Vorce 1834, Durant p. 420) and spends days returning to the land office with an acreage credit to enter another tract from the surveyor's book; cabin progress is lost. |
+| `build`, `cabin-help`, `cabin-roof`, `cabin-finish`, `exchange` | the claim | Staged cabin construction (`mechanics/cabin.js`): `build` / `hire-hands` cut logs, roll walls or pay $3 raising hands, or lay oak shakes with hands; `cabin:shanty` / `cabin:share` / `cabin:invite:whiskey` / `cabin:invite:coffee` (`cabin-help`, grouped under "Shelter and neighbours"); `cabin:bee` (raising bee day); `cabin:roof:bark` / `cabin:roof:shakes` / `cabin:roof:shingles` (`cabin-roof`, grouped under "Choose the roof"); `cabin:chink` / `cabin:floor` / `cabin:door` / `cabin:window:paper` / `cabin:window:glass` / `cabin:chimney` (`cabin-finish`, grouped under "Finish the cabin"); `cabin:move-in` (settles once walls and roof are up). `exchange` (once per journey, on a `poor` tract before roofing, main and Ohio paths): pays the $5 fee (Vorce 1834, Durant p. 420) and spends days returning to the land office with an acreage credit; cabin progress is lost. |
 
 **Start with player-edited names.** Send the start action with extra fields:
 
@@ -197,7 +197,9 @@ at home (and letters that went to the dead-letter office); show them apart from 
     looker,
     candidates[{ id, kind, label, miles, known, looked, lookerChecked, poor, surveyStyle, notes, walkNote, lookerNote, revealed }],
     applied, paid, acres, tract: null | { kind, landType, soilRate, label },
-    shelter (0-100), receiverTakesNY, conflicts, exchanged, exchangeAcres, specOffer
+    shelter (0-100),
+    cabin: { firstShelter, logs (0-100), courses (0-10), maxCourses, wallsDone, roof, roofKind, roofWork (0-100), roofed, chinked, floor, door, window, chimney, bee, movedIn, frozen, freezeDate, weather, timber, landType },
+    receiverTakesNY, conflicts, exchanged, exchangeAcres, specOffer
   },
   decisions, over
 }
@@ -355,3 +357,41 @@ In the browser, `ui/notebook.js` renders the Surveyor's Notebook when at the lan
 one page per tract, with Prev/Next buttons and `[` / `]` or `ArrowLeft` / `ArrowRight` paging (no collision with
 `1..9`, `Esc`, or `Space`). `test/land-notes.test.mjs` verifies C0 citations, schema v4, mechanics, purity, and
 the 1,500-seed reading gap (`carefulReading` beats `nearestPick` by ≥ 8 percentage points on tier 2).
+
+## Raise the cabin (Phase C2)
+
+Wherever the game builds shelter (`phase === "claim"` on the main route, Ohio path, and Chicago prairie farm),
+`mechanics/cabin.js` replaces the single abstract shelter counter with structured cabin stages while keeping
+`state.land.shelter` synchronized (`0..100`, reaching `100` once walls and roof are up):
+
+1. **First shelter:** sleep in the wagon (default, full cold exposure), throw up a pole or hillside shanty in an
+   afternoon (`cabin:shanty`, 1 day; PC18 Lawrence p. 362, Kirkland p. 182), or share a neighbour's / colony house
+   (`cabin:share`, zero cold at crowding illness risk; Calhoun 1877 p. 52, PC28 Barber pp. 213–214).
+2. **Cut and haul logs:** anchored on Lawrence's 6 working days for two men (PC18 p. 364), faster on heavy timber
+   and slower on thin burr-oak plains or open prairie; solo workers take an invented penalty (r4 §11). Hired hands
+   cost $1/day with board (Comings 1831, Calhoun 1877 p. 82).
+3. **Invite neighbours & raising bee:** a 1-day walk (`cabin:invite:whiskey` or `cabin:invite:coffee`; Van Buren in
+   Durant pp. 89–90) schedules a raising bee. Whiskey brings a full crew with small injury risk (Kirkland p. 71);
+   coffee and doughnuts avoids liquor injury but risks too few hands (Durant p. 90); head counts stay invented
+   (r4 §11). A severe snowstorm can strand helpers (Dec 1835 Branch County, PC18 Lawrence p. 365). Raising hands may
+   also be hired for $3 flat (Comings 1831). Rolling walls alone with the family (`build`) is slow and tiring.
+4. **Roof (three sourced options):** bark or grass (`cabin:roof:bark`, 1 day, leaks and raises winter illness risk;
+   PC32 Beal p. 238, Durant p. 89), oak shakes with weight poles (`cabin:roof:shakes`, no nails; PC32 Beal p. 238,
+   PC18 Lawrence p. 372), or oak shingles (`cabin:roof:shingles`, nails at 15¢/lb per PC18 Lawrence p. 372, slowed
+   in hard frost per pp. 364–365).
+5. **Chinking & finishing:** wet clay chinking (`cabin:chink`, blocked once the seeded invented `freezeDate` arrives;
+   PC32 Beal p. 238 + r4 §7 inference), puncheon floor (`cabin:floor`), plank door (`cabin:door`), oiled paper or glass
+   window (`cabin:window:paper` / `cabin:window:glass`), and stick-and-clay chimney (`cabin:chimney`, small fire risk
+   per PC32 Beal pp. 238–239).
+6. **Tier 2 rule & move-in fallback:** Tier 2 shelter means walls and a roof up (`wallsDone && roof != null`) before
+   winter closes. Families may move in unfinished (`cabin:move-in`, Kirkland pp. 72, 182), and if `winterDate` arrives
+   with walls and roof already up, the outcome is `settled` (never `roofless`). Missing chinking, door, window,
+   chimney, or a leaky bark roof raise winter illness and fatality risk (affecting `whole` = no deaths) and shape the
+   settled epilogue.
+
+In the browser, `ui/cabin.js` renders a CSP-safe code-drawn inline SVG (strictly `createElementNS`, no `innerHTML`)
+showing the clearing, wagon/shanty/neighbour's house, log pile, 10 rising courses, clay chinking, roof type, door,
+window, and stick-and-clay chimney with a compact status strip; `ui/actions.js` groups claim actions under "Choose
+the roof", "Shelter and neighbours", and "Finish the cabin". `test/cabin-build.test.mjs` verifies every stage, save
+validation, purity, and the 1,500-seed planning gap (`carefulBuild` beats `carelessBuild` by ≥ 8 percentage points
+on tier 2).

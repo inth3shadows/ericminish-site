@@ -15,7 +15,11 @@ const PRIMARY_TYPES = new Set(["start", "choose", "travel", "board", "build", "e
 const PRIMARY_IDS = new Set(["buy-team", "hire-teamster", "hire-looker", "sabbath", "exchange"]);
 const TRADE = new Set(["buy", "sell", "broker"]);
 const STAY = new Set(["rest", "work", "letter"]);
-const GROUP_LABEL = { land: "Enter land", walk: "Walk out and look", trade: "Buy and trade", stay: "Lodging and work", post: "Post office", lot: "The town lot", pivot: "Change course", more: "More" };
+const GROUP_LABEL = {
+  land: "Enter land", walk: "Walk out and look",
+  roof: "Choose the roof", help: "Shelter and neighbours", finish: "Finish the cabin",
+  trade: "Buy and trade", stay: "Lodging and work", post: "Post office", lot: "The town lot", pivot: "Change course", more: "More",
+};
 const PACE_WORD = { steady: "steady", hard: "hard", grueling: "grueling" };
 
 // The pace group: one item per pace, the chosen one marked. Picking one sets
@@ -67,10 +71,13 @@ export function arrange(actions, { pace = null } = {}) {
   const room = MAX_TOP - (paces ? 1 : 0);
   if (actions.length <= room && !actions.some(isLandApply)) return withPace(forwardFirst(actions));
   const top = [];
-  const groups = { land: [], walk: [], trade: [], stay: [], post: [], lot: [], pivot: [], more: [] };
+  const groups = { land: [], walk: [], roof: [], help: [], finish: [], trade: [], stay: [], post: [], lot: [], pivot: [], more: [] };
   for (const a of actions) {
     if (isLandApply(a)) groups.land.push(a);
     else if (a.type === "walk") groups.walk.push(a);
+    else if (a.type === "cabin-roof") groups.roof.push(a);
+    else if (a.type === "cabin-help") groups.help.push(a);
+    else if (a.type === "cabin-finish") groups.finish.push(a);
     // The pivots (one-way, each with a confirm) sit together under "Change course".
     else if (a.type === "pivot") groups.pivot.push(a);
     else if (a.type === "lot") groups.lot.push(a);
@@ -88,14 +95,22 @@ export function arrange(actions, { pace = null } = {}) {
     if (i < 0) break;
     groups.more.unshift(...ordered.splice(i, 1));
   }
+  // If too many groups remain, fold trailing secondary groups into "More" so top stays <= MAX_TOP.
+  for (const k of ["post", "trade", "stay"]) {
+    if (ordered.length + used() <= room) break;
+    if (groups[k].length) {
+      groups.more.push(...groups[k]);
+      groups[k] = [];
+    }
+  }
   // A group of one is just a button, if there is room for it.
-  for (const k of ["walk", "pivot", "lot", "post", "trade", "stay", "more"]) {
+  for (const k of ["walk", "roof", "help", "finish", "pivot", "lot", "post", "trade", "stay", "more"]) {
     if (groups[k].length === 1 && ordered.length + used() <= room) {
       ordered.push(groups[k].pop());
     }
   }
   const out = withPace([...ordered]);
-  for (const k of ["land", "walk", "lot", "pivot", "trade", "stay", "post", "more"]) {
+  for (const k of ["land", "walk", "roof", "help", "finish", "lot", "pivot", "trade", "stay", "post", "more"]) {
     const list = groups[k];
     if (!list.length) continue;
     const items = k === "land" ? landItems(list) : list;

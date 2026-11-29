@@ -10,7 +10,7 @@ const GROUPS = {
   date: "Dates", mi: "Distances", speed: "Speeds", fare: "Fares", freight: "Freight", price: "Prices",
   shop: "Shops", sell: "Selling the team", wage: "Wages", work: "Hiring out", broker: "Brokers",
   disc: "Discounts on paper money", zone: "Discount zones", spec: "The Specie Circular", receiver: "The Receiver",
-  land: "The land office", shelter: "The cabin", build: "The cabin", hands: "Hired hands", bg: "Family backgrounds",
+  land: "The land office", shelter: "The cabin", build: "The cabin", cabin: "The cabin", hands: "Hired hands", bg: "Family backgrounds",
   food: "Food", hunger: "Hunger", health: "Health", ill: "Illness", ague: "Fever and ague", dys: "Dysentery",
   cholera: "Cholera", cold: "Cold", grief: "Grief", morale: "Spirits", wx: "Weather", winter: "Winter",
   terrain: "Roads and terrain", swamp: "The Black Swamp", canal: "The canal", lake: "The lake", toll: "Tolls",
@@ -61,6 +61,7 @@ async function main() {
   for (const e of events) if (e.note) cite(e.note.source, e.note.url, `the event “${e.text.slice(0, 60)}${e.text.length > 60 ? "…" : ""}”`);
   if (text.introNote) cite(text.introNote.source, text.introNote.url, "the opening note");
   for (const [k, n] of Object.entries(text.officeNotes ?? {})) cite(n.source, n.url, `the land-office note (${k})`);
+  for (const [k, n] of Object.entries(text.cabinNotes ?? {})) cite(n.source, n.url, `the cabin note (${k})`);
   for (const [cause, n] of Object.entries(text.causeNotes ?? {})) cite(n.source, n.url, `the note after a death from ${cause}`);
   for (const n of text.epilogue ?? []) cite(n.source, n.url, "the epilogue");
 

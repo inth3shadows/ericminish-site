@@ -4,11 +4,13 @@
 // interface (see games/engine/engine.js). No DOM.
 
 import { compare, diffDays, addDays, format, dayOfWeek, fromDayNumber, toDayNumber } from "../engine/clock.js";
+import { createRng, cursor } from "../engine/rng.js";
 import { addRes, resolve } from "../engine/events.js";
 import * as P from "./mechanics/purse.js";
 import * as H from "./mechanics/health.js";
 import * as T from "./mechanics/travel.js";
 import * as L from "./mechanics/landoffice.js";
+import * as C from "./mechanics/cabin.js";
 import * as S from "./mechanics/survey.js";
 import * as M from "./mechanics/home.js";
 import * as Pa from "./mechanics/paths.js";
@@ -76,10 +78,15 @@ function init(ctx) {
   s.purse = P.emptyPurse();
   s.gear = { team: null, wagon: false, wagonCond: 0, goods: 0, teamster: false, fatigue: 0 };
   s.land = L.newLand();
+  s.land.cabin = C.newCabin();
   s.ties = [];
   s.mail = [];
   s.res = { food: 0, morale: num("morale.start"), quinine: 0 };
   const spread = diffDays(num("date.snowEarliest"), num("date.snowLatest"));
+  const snowDate = addDays(num("date.snowEarliest"), rng.int(0, spread));
+  // Hard freeze date (invented per r4 §11): dedicated cursor keeps state.rng untouched.
+  const fRng = cursor(createRng(`freeze:${s.seed}`));
+  const freezeDate = addDays(snowDate, fRng.int(num("cabin.freezeOffset.min"), num("cabin.freezeOffset.max")));
   Object.assign(s.vars, {
     background: null, surname: "", kin: null, skills: [], ticket: null, teamSold: false,
     seg: 0, segMi: 0, legMi: 0, terrain: null, tollMi: 0,
@@ -88,7 +95,8 @@ function init(ctx) {
     // The paths (Phase B): which one (null = the main route), the kin out west,
     // the Chicago lot, the day home or among kin, and the passage home's days.
     path: null, west: null, lot: null, homeOn: null, arrivedOn: null, passageDays: 0,
-    snowDate: addDays(num("date.snowEarliest"), rng.int(0, spread)),
+    snowDate,
+    freezeDate,
   });
   // Deep winter closes the season a few days after the first snow, and never later than the year's end.
   const close = addDays(s.vars.snowDate, num("winter.graceDays"));
@@ -722,27 +730,7 @@ function officeActions(ctx) {
 }
 
 function claimActions(ctx) {
-  const s = ctx.state;
-  const days = ctx.num("build.days");
-  const out = [{ id: "build", type: "build", label: `Cut logs and raise the cabin (${days} days)`, days, forward: true }];
-  const hands = P.cents(ctx.num("wage.day") * ctx.num("hands.count") * days);
-  out.push(priced(ctx, "hire-hands", "build", `Hire ${ctx.num("hands.count")} hands to work alongside you (${days} days, ${P.money(hands)})`, hands, { days, forward: true }));
-  if (s.land.tract?.poor && !s.land.exchanged && s.land.shelter < ctx.num("shelter.done") && (!s.vars.path || s.vars.path === "ohio")) {
-    const fee = usd(ctx, "land.exchange.fee");
-    const exDays = ctx.num("land.exchange.days");
-    out.push(priced(ctx, "exchange", "exchange", `Go back to the office and exchange the tract (${P.money(fee)} fee, ${exDays} days)`, fee, {
-      days: exDays, detail: "Trade this wet tract for another from the surveyor's book. Any cabin work here is lost.",
-    }));
-  }
-  out.push({ id: "rest", type: "rest", label: "Rest a day", days: 1 });
-  if (isSunday(s)) out.push({ id: "sabbath", type: "rest", label: "Keep the Sabbath: rest the day", days: 1 });
-  if (provisionsOpen(ctx)) {
-    const cost = provisionsCost(ctx);
-    out.push(priced(ctx, "buy:provisions", "buy", `Buy provisions from a neighbour (${P.money(cost)})`, cost));
-  }
-  // No fresh yoke here (L1): no leg starts at the claim, so a yoke would pull nothing.
-  if (anyAgue(s) && s.res.quinine > 0) out.push({ id: "dose", type: "dose", label: "Give quinine to the sick" });
-  return out;
+  return C.cabinActions(ctx, { isSunday, provisionsOpen, provisionsCost, anyAgue });
 }
 
 function actions(ctx) {
@@ -1131,7 +1119,10 @@ function act(ctx, a, params) {
     case "exchange": {
       P.pay(s, num, a.cost);
       for (let d = 0; d < a.days && !s.over; d++) passDay(ctx, { kind: "explore", crowded: false });
-      if (!s.over) L.finishExchange(ctx);
+      if (!s.over) {
+        L.finishExchange(ctx);
+        s.land.cabin = C.newCabin();
+      }
       return;
     }
     case "explore":
@@ -1151,17 +1142,10 @@ function act(ctx, a, params) {
       if (!s.gear.team && !s.gear.teamster) s.gear.teamster = true;
       return;
     case "build":
-    case "hire-hands": {
-      if (verb === "hire-hands") P.pay(s, num, a.cost);
-      for (let d = 0; d < a.days && !s.over && s.land.shelter < num("shelter.done"); d++) {
-        const rate = L.buildRate(ctx) + (verb === "hire-hands" ? ctx.num("shelter.perUnit") * ctx.num("hands.count") : 0);
-        passDay(ctx, { kind: "build", lodged: false });
-        if (!s.over) L.addShelter(ctx, rate);
-      }
-      if (s.over) return;
-      if (s.land.shelter < num("shelter.done")) maybeEvent(ctx, "claim", "ev.p.claim");
+    case "hire-hands":
+    case "cabin":
+      C.performCabinAction(ctx, a, { passDay, maybeEvent });
       return;
-    }
     default: throw new Error(`unhandled action ${a.id}`);
   }
 }
@@ -1189,6 +1173,7 @@ function fatigueToday(ctx, t) {
   }
   if (t.kind === "sabbath") return { person: -num("fat.sabbath"), team: -num("fat.team.rest") };
   if (t.resting) return { person: -num(t.lodged ? "fat.inn" : "fat.rest"), team: -num("fat.team.rest") };
+  if (t.kind === "raise-alone") return { person: num("cabin.raise.aloneFatigue"), team: idleTeam };
   if (["work", "build", "repair", "explore"].includes(t.kind)) return { person: num("fat.labour"), team: idleTeam };
   return { person: -num("fat.idle"), team: idleTeam };
 }
@@ -1214,11 +1199,18 @@ function onDay(ctx) {
     ctx.emit({ type: "weather", weather: "snow", first: true });
     ctx.emit({ type: "narrate", text: ctx.route.data.text.firstSnow });
   }
-  // Exposure after the snow: none under a roof, less as the cabin goes up.
-  const roof = t.lodged ? 1 : s.phase === "claim" ? s.land.shelter / num("shelter.done") : 0;
-  H.dailyHealth(ctx, { resting: Boolean(t.resting), crowded: Boolean(t.crowded), hungry, cold: snowy ? 1 - roof : 0 });
+  // Exposure after the snow: none under a roof or in a neighbour's house; less in a shanty or partial walls.
+  const cold = snowy ? (t.lodged ? 0 : s.phase === "claim" ? C.coldExposure(s, num, false) : 1) : 0;
+  const crowded = Boolean(t.crowded) || C.isCrowdedShelter(s);
+  H.dailyHealth(ctx, { resting: Boolean(t.resting), crowded, hungry, cold });
   if (hungry) addRes(ctx, "morale", -num("hunger.morale"));
   if (t.resting) addRes(ctx, "morale", num("morale.rest"));
+  if (s.phase === "claim" && s.land.paid && C.isRoofed(s, num)) {
+    const closing = (!s.vars.path || s.vars.path === "ohio")
+      ? compare(s.date, s.vars.winterDate) >= 0
+      : s.vars.path === "chicago" && compare(s.date, num("path.end")) >= 0;
+    if (closing) C.resolveWinterHealth(ctx);
+  }
   if (s.phase === "office") {
     L.queueDay(ctx);
     // A long stay at Bronson: the store restocks and the broker has coin again each week.
@@ -1230,7 +1222,7 @@ function afterAction(ctx) {
   const s = ctx.state;
   // A step that reached the day of the Detroit news tells it, before any grief (PC1).
   fireNews(ctx);
-  if (s.vars.griefDays > 0 && !(s.phase === "travel" && s.leg === "lake") && !s.pending) {
+  if (s.vars.griefDays > 0 && !(s.phase === "travel" && s.leg === "lake") && !s.pending && !s.land?.cabin?.movedIn) {
     // The grief days stop on the day the news falls due (PC1); the rest are spent once
     // it has been answered (the next step's afterAction), so none are lost or added.
     const d = s.vars.griefDays;
@@ -1292,8 +1284,12 @@ function endOf(ctx) {
   if (!H.living(s).length) return { outcome: "lost", won: false };
   const path = s.vars.path;
   if (path && path !== "ohio") return pathEnd(ctx, path);
-  if (s.land.paid && s.land.shelter >= num("shelter.done")) return { outcome: "settled", won: true };
-  if (compare(s.date, s.vars.winterDate) >= 0) return { outcome: s.land.paid ? "roofless" : "winter", won: false };
+  const roofed = s.land.paid && C.isRoofed(s, num);
+  if (roofed && (s.land.cabin?.movedIn || C.isFullyFinished(s, num))) return { outcome: "settled", won: true };
+  if (compare(s.date, s.vars.winterDate) >= 0) {
+    if (roofed) return { outcome: "settled", won: true };
+    return { outcome: s.land.paid ? "roofless" : "winter", won: false };
+  }
   if (!s.land.paid && compare(s.date, num("date.deadline")) > 0) {
     const coinAfterBroker = s.purse.coin + Math.floor(P.paperValue(s, num) * (1 - num("broker.fee")));
     if (coinAfterBroker < landCostSmall(ctx)) return { outcome: "deadline", won: false };
@@ -1309,14 +1305,15 @@ const KIN_OUTCOME = [["kinLand", "kin-land"], ["kinWork", "kin-work"], [null, "k
 function pathEnd(ctx, path) {
   const { state: s, num } = ctx;
   const late = compare(s.date, num("path.end")) >= 0;
-  const roofed = s.land.paid && s.land.shelter >= num("shelter.done");
+  const roofed = s.land.paid && C.isRoofed(s, num);
   switch (path) {
     case "detroit":
       if (s.land.paid) return { outcome: "spring-land", won: true };
       if (late) return { outcome: "spring-noland", won: false };
       break;
     case "chicago":
-      if (roofed) return { outcome: "prairie-farm", won: true };
+      if (roofed && (s.land.cabin?.movedIn || C.isFullyFinished(s, num))) return { outcome: "prairie-farm", won: true };
+      if (late && roofed) return { outcome: "prairie-farm", won: true };
       if (late && s.land.paid) return { outcome: "prairie-roofless", won: false };
       if (late && Pa.lotHeld(s)) return { outcome: "lot-held", won: false };
       if (late) return { outcome: "no-farm", won: false };
@@ -1348,16 +1345,18 @@ function ending(ctx, end) {
   const baseText = ctx.text(E.text, path === "kin" ? { name: s.vars.west.name, kinPlace: T.PLACES[Pa.kinPlace(s)] ?? "" } : {});
   const landKey = ["settled", "spring-land", "prairie-farm"].includes(end.outcome) ? L.epilogueKey(s.land.tract) : null;
   const landLine = landKey ? T0.landEpilogue?.[landKey] : null;
+  const cabinKey = ["settled", "prairie-farm"].includes(end.outcome) ? C.cabinEpilogueKey(s.land.cabin) : null;
+  const cabinLine = cabinKey ? T0.cabinEpilogue?.[cabinKey] : null;
   return {
     title: E.title,
     // The kin's own place, wherever the family stopped (PC7: a family lost on the way).
-    text: landLine ? `${baseText} ${landLine}` : baseText,
+    text: [baseText, cabinLine, landLine].filter(Boolean).join(" "),
     tier: end.tier,
     tierText: T0.tiers[path ?? "main"][String(end.tier)],
     path,
     score: {
       acres: s.land.paid ? s.land.acres : 0,
-      shelter: builds ? s.land.shelter >= num("shelter.done") : null,
+      shelter: builds ? C.isRoofed(s, num) : null,
       alive: alive.length,
       family: s.party.length,
       money: P.valueHere(s, num),
@@ -1478,7 +1477,7 @@ const effects = {
   progress: (miles, ctx, vars) => { T.shift(ctx.state, ctx.num, resolve(miles, ctx, vars)); },
   candidate: (via, ctx) => { L.addCandidate(ctx, via); },
   queue: (days, ctx, vars) => { const l = ctx.state.land; if (l.applied && !l.ready) l.queue = Math.max(1, l.queue + resolve(days, ctx, vars)); },
-  shelter: (amount, ctx, vars) => { if (ctx.state.land.paid) L.addShelter(ctx, resolve(amount, ctx, vars)); },
+  shelter: (amount, ctx, vars) => { if (ctx.state.land.paid) C.applyShelterDelta(ctx, resolve(amount, ctx, vars)); },
   receiverNY: (v, ctx) => { ctx.state.land.receiverNY = v; },
   buyTract: ({ kind, price, acres }, ctx, vars) => {
     const a = resolve(acres, ctx, vars);
@@ -1720,7 +1719,7 @@ function view(route, s) {
     snow: T.isSnowy(s, num),
     // The days left before deep winter ends the season: on the main route and the Ohio path only.
     winterWarning: T.isSnowy(s, num) && (!s.vars.path || s.vars.path === "ohio") && compare(s.date, s.vars.winterDate) < 0 ? diffDays(s.date, s.vars.winterDate) : null,
-    land: L.summary(s, num),
+    land: { ...L.summary(s, num), cabin: C.summary(s, num) },
     decisions: s.decisions,
     over: s.over,
   };
@@ -1787,6 +1786,7 @@ function readable(route, s) {
   // (absent from a save made before it, which reads as none).
   if (!(s.vars.repairLeft == null || (Number.isInteger(s.vars.repairLeft) && s.vars.repairLeft >= 1))) return false;
   if (!(s.vars.griefHeld == null || typeof s.vars.griefHeld === "boolean")) return false;
+  if (s.vars.freezeDate !== undefined && !isDate(s.vars.freezeDate)) return false;
   if (!isObj(s.purse?.notes) || !(s.purse.notes.il === undefined || Number.isInteger(s.purse.notes.il))) return false;
   const tieOk = (t) => isObj(t) && M.TIE_IDS.includes(t.id) && Number.isInteger(t.amount) && Number.isInteger(t.sent)
     && M.TIE_STATUSES.includes(t.status) && (t.outcome === null || typeof t.outcome === "string")
@@ -1834,6 +1834,7 @@ function landReadable(s) {
     const sp = l.specOffer;
     if (!isObj(sp) || !["openings", "prairie", "timber"].includes(sp.kind) || !isNum(sp.price) || !Number.isInteger(sp.acres) || !isNum(sp.miles)) return false;
   }
+  if (l.cabin !== undefined && !C.cabinReadable(l.cabin)) return false;
   return true;
 }
 

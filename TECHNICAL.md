@@ -156,14 +156,33 @@ games/
   claim, timber/swamp shape cabin `buildRate`, and land type/soil rate shape
   the settled epilogue. `ui/notebook.js` renders a keyboard-navigable
   (`[`, `]`, arrows) and mobile-safe Surveyor's Notebook at the land office.
-  PC18 p. 372 prices and notes are attributed to James H. Lawrence. The route
-  is at version 4, so v1–v3 saves are refused cleanly (`"old route version"`).
-  The interface is in `games/michigan-fever/API.md`.
+  PC18 p. 372 prices and notes are attributed to James H. Lawrence.
+- **Raise the cabin (Phase C2).** Wherever the game builds shelter (`phase ===
+  "claim"` on the main route, Ohio path, and Chicago prairie farm),
+  `mechanics/cabin.js` tracks structured cabin state (`state.land.cabin`) while
+  keeping `state.land.shelter` synchronized (`0..100`): first shelter (wagon,
+  1-day pole shanty, or sharing a neighbour's house with crowding illness risk),
+  log cutting scaled by land type and solo penalty, inviting neighbours for a
+  raising bee (whiskey vs coffee and doughnuts, storm stranding) or hiring $1/day
+  hands and $3 raising hands, 10 wall courses, three roof types (bark, oak shakes
+  with weight poles, shingles with 15¢/lb nails and frost slowdown), wet clay
+  chinking blocked after the seeded `freezeDate`, and finishing (puncheon floor,
+  plank door, oiled paper or glass window, stick-and-clay chimney). Moving in
+  unfinished or reaching `winterDate` with walls and roof up counts as `settled`
+  (Tier 2 shelter), while gaps and bark roofs raise winter illness/fatality risk
+  and shape the epilogue. `ui/cabin.js` renders a CSP-safe code-drawn inline SVG
+  cabin and status strip, and `ui/actions.js` groups claim work cleanly. The
+  route stays at version 4 (validating `state.land.cabin` and `freezeDate` on
+  load; v1–v3 saves refused cleanly). The interface is in
+  `games/michigan-fever/API.md`.
 - **Tests.** `node --test games/*/test/*.test.mjs` runs the engine units, the
   route rules, the drive-on checks, the depth systems (`test/depth.test.mjs`),
   the paths (`test/paths.test.mjs`), the Phase C0/C1 land-notes suite and
   1,500-seed reading gap (`test/land-notes.test.mjs`: careful note-reading beats
-  nearest-tract pick by at least 8 percentage points on tier 2), the review
+  nearest-tract pick by at least 8 percentage points on tier 2), the Phase C2
+  cabin-building suite and 1,500-seed planning gap (`test/cabin-build.test.mjs`:
+  careful cabin planning beats careless building by at least 8 percentage points
+  on tier 2), the review
   regressions (`test/regressions.test.mjs`, `test/review-pb.test.mjs`,
   `test/review-pc.test.mjs`), the pace trade-off
   (`test/pace-*.test.mjs`: pushing grueling while under 40 or 45 fatigue must

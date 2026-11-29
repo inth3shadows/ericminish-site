@@ -12,6 +12,7 @@ import { createAtmos } from "./atmos.js";
 import { createAmbience, mixFor } from "./audio.js";
 import { createHud, shortDate } from "./hud.js";
 import { createNotebook } from "./notebook.js";
+import { createCabinPanel } from "./cabin.js";
 import { arrange, render as renderActions } from "./actions.js";
 import { el, icon, wait } from "./dom.js";
 import * as store from "./store.js";
@@ -51,6 +52,7 @@ const contBtn = el("button", { class: "mf-continue", type: "button", hidden: tru
 foot.append(noteBtn, contBtn);
 bottom.append(line);
 const notebook = createNotebook(bottom);
+const cabinPanel = createCabinPanel(bottom);
 bottom.append(actionsBox, foot);
 const veil = el("div", { class: "mf-veil", hidden: true, role: "dialog", "aria-modal": "true", "aria-label": "A death in the family" });
 const drawer = el("aside", { class: "mf-drawer", hidden: true, "aria-label": NOTE_LABEL });
@@ -242,7 +244,7 @@ contBtn.addEventListener("click", () => onAdvance());
 // A click on the open scene (not on a control) advances the narration.
 ui.addEventListener("click", (e) => {
   audio.unlock();
-  if (e.target.closest("button, a, input, label, .mf-drawer, .mf-sheet, .mf-menu, .mf-hud, .mf-actions, .mf-notebook")) return;
+  if (e.target.closest("button, a, input, label, .mf-drawer, .mf-sheet, .mf-menu, .mf-hud, .mf-actions, .mf-notebook, .mf-cabin")) return;
   onAdvance();
 });
 
@@ -471,6 +473,7 @@ function ending(j, b) {
   bottom.hidden = true;
   noteBtn.hidden = true;
   notebook.hide();
+  cabinPanel.hide();
 }
 
 // ---------------------------------------------------------------- beats
@@ -617,6 +620,7 @@ function showActions() {
   } else paceChoice = null;
   hud.render(v, acts, { pace: paceChoice });
   notebook.render(v, { pending: Boolean(state.pending) });
+  cabinPanel.render(v, { pending: Boolean(state.pending) });
   topItems = arrange(acts, { pace: paceChoice });
   groupStack = [];
   line.classList.add("is-dim");
@@ -656,6 +660,7 @@ function stumble(j, err) {
   contBtn.hidden = true;
   bottom.hidden = false;
   notebook.hide();
+  cabinPanel.hide();
   hud.toggleSheet(false);
   setLine(BROKEN_LINE, { animate: false });
   topItems = [{ id: "new", label: "Begin a new journey", forward: true, enabled: true }];
@@ -685,6 +690,7 @@ async function act(action) {
     actionsBox.hidden = true;
     actionsBox.replaceChildren();
     notebook.hide();
+    cabinPanel.hide();
     buttons = [];
     hud.toggleSheet(false);
     said = false;
@@ -783,6 +789,7 @@ async function driveLapse() {
     actionsBox.hidden = true;
     actionsBox.replaceChildren();
     notebook.hide();
+    cabinPanel.hide();
     buttons = [];
     tod = "day";
     await applyScene(j);
@@ -813,6 +820,7 @@ function titleScreen() {
   bottom.hidden = false;
   noteBtn.hidden = true;
   notebook.hide();
+  cabinPanel.hide();
   card.replaceChildren(
     el("p", { class: "mf-title" }, "Michigan Fever"),
     el("p", { class: "mf-title-year" }, "1836"),
@@ -878,6 +886,7 @@ async function begin() {
     actionsBox.hidden = true;
     noteBtn.hidden = true;
     notebook.hide();
+    cabinPanel.hide();
     notes = [];
     latestNote = null;
     noteAge = 0;

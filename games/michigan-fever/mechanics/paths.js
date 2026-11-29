@@ -30,7 +30,7 @@ export const household = (s, num) => living(s).some((p) => p.age >= num("age.adu
 export function tierOf(s, num, outcome) {
   if (!household(s, num)) return 0;
   const whole = noDeaths(s);
-  const roofed = s.land.paid && s.land.shelter >= num("shelter.done");
+  const roofed = s.land.paid && (s.land.shelter >= num("shelter.done") || (s.land.cabin?.courses >= num("cabin.courses") && s.land.cabin?.roof != null));
   switch (s.vars.path ?? null) {
     case null:
       // Reach the Kalamazoo land office with the household; land, a roof before winter, no deaths.

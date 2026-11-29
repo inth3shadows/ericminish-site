@@ -120,6 +120,75 @@ function nearestTractAction(acts, v) {
   return applies.filter((a) => a.acres === 40).sort((a, b) => milesOf(a) - milesOf(b))[0] ?? null;
 }
 
+// Phase C2 cabin planner for careful strategies: builds a shanty in snow, cuts
+// logs with hired hands when affordable, invites neighbours early (or pays $3
+// raising hands), lays oak shakes, chinks before frost, finishes door/chimney/window
+// while days remain before winter, then moves in.
+function carefulClaim(acts, v, money, { allowExchange = true } = {}) {
+  if (foodDays(v) < 7 && find(acts, "buy:provisions")) return find(acts, "buy:provisions");
+  if (allowExchange && find(acts, "exchange") && v.land.shelter < 20 && v.deadline.daysLeft > 22 && !v.snow && money > 30) {
+    return find(acts, "exchange");
+  }
+  if (anyoneLow(v, 35)) return find(acts, "rest");
+  const cab = v.land.cabin;
+  if (!cab) return find(acts, "build") ?? acts.find((a) => a.enabled);
+
+  if (!cab.roofed && cab.firstShelter === "wagon" && v.snow && find(acts, "cabin:shanty")) {
+    return find(acts, "cabin:shanty");
+  }
+  // Stage 2: cutting logs.
+  if (cab.logs < 100) {
+    if (cab.logs >= 75 && !cab.bee && !v.snow && find(acts, "cabin:invite:whiskey")) {
+      return find(acts, "cabin:invite:whiskey");
+    }
+    const hands = find(acts, "hire-hands");
+    if (hands && money - dollars(hands.cost) > 15 && foodDays(v) >= 4) return hands;
+    return find(acts, "build") ?? acts.find((a) => a.enabled);
+  }
+  // Stage 4: raising walls.
+  if (!cab.wallsDone) {
+    if (find(acts, "cabin:bee")) return find(acts, "cabin:bee");
+    const raiseHands = find(acts, "hire-hands");
+    if (raiseHands && money - dollars(raiseHands.cost) > 10) return raiseHands;
+    if (!cab.bee && find(acts, "cabin:invite:whiskey")) return find(acts, "cabin:invite:whiskey");
+    return find(acts, "build") ?? acts.find((a) => a.enabled);
+  }
+  // Stage 5: roof (oak shakes by default).
+  if (!cab.roofed) {
+    if (!cab.chinked && !cab.frozen && !v.snow && find(acts, "cabin:chink")) {
+      return find(acts, "cabin:chink");
+    }
+    const roofHands = find(acts, "hire-hands");
+    if (roofHands && money - dollars(roofHands.cost) > 15) return roofHands;
+    return find(acts, "cabin:roof:shakes") ?? find(acts, "cabin:roof:bark") ?? acts.find((a) => a.enabled);
+  }
+  // Stage 6 & 7: chink + finish door/chimney/window before moving in if time remains.
+  if (v.path?.id === "chicago" && compare(v.date, "1837-04-01") >= 0) {
+    return find(acts, "cabin:move-in") ?? acts.find((a) => a.enabled);
+  }
+  const timeLeft = v.winterWarning == null || v.winterWarning > 2;
+  if (timeLeft) {
+    if (!cab.chinked && !cab.frozen && find(acts, "cabin:chink")) return find(acts, "cabin:chink");
+    if (cab.door !== "plank" && find(acts, "cabin:door")) return find(acts, "cabin:door");
+    if (!cab.chimney && find(acts, "cabin:chimney")) return find(acts, "cabin:chimney");
+    if (cab.window === "none" && find(acts, "cabin:window:paper")) return find(acts, "cabin:window:paper");
+    if (!v.snow && cab.floor !== "puncheon" && find(acts, "cabin:floor")) return find(acts, "cabin:floor");
+  }
+  return find(acts, "cabin:move-in") ?? acts.find((a) => a.enabled);
+}
+
+// Careless claim play: sleeps in the wagon, never invites neighbours, never hires
+// hands, rolls logs alone, throws up a bark roof, skips chinking/finishing, moves in.
+function carelessClaim(acts, v) {
+  if (foodDays(v) < 1 && find(acts, "buy:provisions")) return find(acts, "buy:provisions");
+  return (
+    find(acts, "cabin:move-in") ??
+    find(acts, "cabin:roof:bark") ??
+    find(acts, "build") ??
+    acts.find((a) => a.enabled)
+  );
+}
+
 // Packet boat, cabin passage when it can afford it, a land looker, rests the sick.
 export function cautious(route, state, acts, { seedIndex }) {
   if (state.phase === "start") return startPick(acts, seedIndex);
@@ -185,14 +254,7 @@ export function cautious(route, state, acts, { seedIndex }) {
       return find(acts, "explore");
     }
     case "claim":
-      if (foodDays(v) < 5 && find(acts, "buy:provisions")) return find(acts, "buy:provisions");
-      if (find(acts, "exchange") && v.land.shelter < 20 && v.deadline.daysLeft > 22 && !v.snow && money > 30) return find(acts, "exchange");
-      if (anyoneLow(v, 35)) return find(acts, "rest");
-      if (v.snow || v.land.shelter < 60) {
-        const hands = find(acts, "hire-hands");
-        if (hands && money - dollars(hands.cost) > 15) return hands;
-      }
-      return find(acts, "build");
+      return carefulClaim(acts, v, money, { allowExchange: true });
     default:
       return acts.find((a) => a.enabled);
   }
@@ -314,8 +376,7 @@ export function careless(route, state, acts, ctx) {
     return pick("plat", "explore") ?? find(acts, "work") ?? find(acts, "rest");
   }
   if (state.phase === "claim") {
-    if (foodDays(v) < 1 && find(acts, "buy:provisions")) return find(acts, "buy:provisions");
-    return find(acts, "build");
+    return carelessClaim(acts, v);
   }
   return ok[0];
 }
@@ -576,15 +637,21 @@ export function nearestPick(route, state, acts, ctx) {
   if (state.phase === "claim" && !state.pending) {
     const v = view(route, state);
     const money = dollars(v.purse.valueHere);
-    if (foodDays(v) < 5 && find(acts, "buy:provisions")) return find(acts, "buy:provisions");
-    if (anyoneLow(v, 35)) return find(acts, "rest");
-    if (v.snow || v.land.shelter < 60) {
-      const hands = find(acts, "hire-hands");
-      if (hands && money - dollars(hands.cost) > 15) return hands;
-    }
-    return find(acts, "build");
+    return carefulClaim(acts, v, money, { allowExchange: false });
   }
   return cautious(route, state, acts, ctx);
 }
 
-Object.assign(STRATEGIES, { careful, careless, carelessDeck, carelessSteady, randomMain, holdLot, carefulDetroit, carefulChicago, carefulOhio, carefulHome, carefulKin, sendsHome, carefulReading, nearestPick });
+// Phase C2 planning-gap pair: identical play up to the claim, differing ONLY in how
+// they build the cabin (planning with neighbours/hands/shakes/chinking vs alone/bark/unfinished).
+export const carefulBuild = cautious;
+
+export function carelessBuild(route, state, acts, ctx) {
+  if (state.phase === "claim" && !state.pending) {
+    const v = view(route, state);
+    return carelessClaim(acts, v);
+  }
+  return cautious(route, state, acts, ctx);
+}
+
+Object.assign(STRATEGIES, { careful, careless, carelessDeck, carelessSteady, randomMain, holdLot, carefulDetroit, carefulChicago, carefulOhio, carefulHome, carefulKin, sendsHome, carefulReading, nearestPick, carefulBuild, carelessBuild });

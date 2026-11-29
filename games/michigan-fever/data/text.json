@@ -772,5 +772,50 @@
     "wet_prairie": "The low prairie gives wild hay in abundance, though the ground stays too wet for wheat until it can be ditched.",
     "seasonal_marsh": "The low flat that lay dry in autumn stands under water when the spring thaw comes; half the entry is marsh.",
     "marsh": "Much of the entry turns out to be tamarack swamp and marsh, wet the year round."
+  },
+  "cabinNotes": {
+    "shanty": {
+      "text": "James H. Lawrence and his brother threw up a twelve-foot-square pole shanty three logs high in a single short winter afternoon in Branch County in December 1835. Caroline Kirkland wrote of a family living April to October in a hillside shanty with a hole in the turf for a chimney.",
+      "source": "James H. Lawrence, \"Pioneer Recollections\", Michigan Pioneer and Historical Collections vol. 18 (1891), pp. 361-375, p. 362; Caroline Kirkland, A New Home (1839), p. 182",
+      "url": "https://archive.org/details/michiganpioneerh0018unse",
+      "confidence": "likely"
+    },
+    "raising": {
+      "text": "Inviting neighbours to a raising meant a weary tramp through the woods, and every settler turned out as a minute-man under a chosen boss and four corner axe-men. The brown jug of whiskey was custom — Caroline Kirkland blamed it for mashed thumbs and head blows — while the first two raisings attempted without whiskey failed before a host succeeded with hot coffee, biscuit and doughnuts.",
+      "source": "A. D. P. Van Buren in Samuel W. Durant, History of Kalamazoo County, Michigan (1880), pp. 89-90; Caroline Kirkland, A New Home (1839), p. 71",
+      "url": "https://archive.org/details/bad0947.0001.001.umich.edu",
+      "confidence": "likely"
+    },
+    "shakes": {
+      "text": "Most 1836-37 Michigan cabins were roofed with split oak shakes held down by long weight poles so no nails were needed when nails cost fifteen cents a pound. Bark or grass roofs were quicker but leaked; riving shingles in hard winter frost meant thawing wood by the fire while cold nails broke and flew like glass.",
+      "source": "James H. Lawrence, \"Pioneer Recollections\", Michigan Pioneer and Historical Collections vol. 18 (1891), pp. 364-365, 372; W. J. Beal, Mich. Pioneer and Hist. Colls. vol. 32 (1902), p. 238",
+      "url": "https://archive.org/details/michiganpioneerh0018unse",
+      "confidence": "likely"
+    },
+    "chinking": {
+      "text": "Small unhewed logs were laid up cob-house style and the cracks wedged with wood strips and plastered with wet clay each fall. Stick-and-clay chimneys were plastered inside with clay and chopped hay, and families kept a squirt gun handy in case the sticks caught fire.",
+      "source": "W. J. Beal, \"Pioneer Life in Southern Michigan in the Thirties\", Michigan Pioneer and Historical Collections vol. 32 (1902), pp. 238-239",
+      "url": "https://archive.org/details/michiganpioneerh0032unse",
+      "confidence": "likely"
+    },
+    "unfinished": {
+      "text": "Caroline Kirkland noted that moving into a roofed log house \"without door, window or chimney\" was \"a course by no means unusual in Michigan\" — and recorded a settler falling dangerously ill with inflammation of the lungs because \"a quilt is but a poor substitute for a window during a Michigan November.\"",
+      "source": "Caroline Kirkland, A New Home—Who'll Follow? (1839), pp. 72, 182",
+      "url": "https://archive.org/details/anewhomewhollfo04kirkgoog",
+      "confidence": "likely"
+    },
+    "crowding": {
+      "text": "Newcomers often lodged with neighbours or in a colony house until their own cabin was tenable: an 1835-36 Eckford log house held as many as thirty-eight souls overnight, and Vermontville families wintered together in the colony house.",
+      "source": "History of Calhoun County, Michigan (1877), p. 52; Edward W. Barber, \"Vermontville Colony\", Mich. Pioneer and Hist. Colls. vol. 28 (1897), pp. 213-214",
+      "url": "https://archive.org/details/bad0868.0001.001.umich.edu",
+      "confidence": "likely"
+    }
+  },
+  "cabinEpilogue": {
+    "tightShingles": "Under oak shingles, clay-chinked walls, a plank door and a stick chimney, the cabin holds out the Michigan winter well.",
+    "tightShakes": "The oak shakes held under weight poles shed the snow, and clay chinking keeps the wind from the cracks.",
+    "bark": "The bark roof leaks whenever the snow softens, and spring will mean splitting oak shakes before the rains.",
+    "unfinished": "They move in before door, window and chimney are all set — a common Michigan winter, with quilts hung against the drafts and snow sifting onto the floor.",
+    "unchinked": "With the clay frozen before the cracks could be plastered, the wind whistles between the logs until the spring thaw."
   }
 }

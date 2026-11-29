@@ -185,7 +185,13 @@ export function createHud(root, handlers) {
     sec("Supplies", supplies);
     const land = v.land;
     const landLines = [["Deadline", `${shortDate(v.deadline.date)}${v.deadline.passed ? ", passed" : `, ${v.deadline.daysLeft} days`}`]];
-    if (land.paid) landLines.push(["Entered", `${land.acres} acres, ${land.tract?.label ?? ""}`], ["Cabin", `${land.shelter}% built`]);
+    if (land.paid) {
+      const cab = land.cabin;
+      const cabDesc = cab
+        ? `${cab.logs}% logs, ${cab.courses}/${cab.maxCourses} courses${cab.roof ? `, ${cab.roof} roof` : ""}${cab.chinked ? ", chinked" : ""}`
+        : `${land.shelter}% built`;
+      landLines.push(["Entered", `${land.acres} acres, ${land.tract?.label ?? ""}`], ["Cabin", cabDesc]);
+    }
     else if (land.applied) landLines.push(["Applied", `${land.applied.acres} acres, ${land.applied.label}`]);
     else if (land.candidates.length) landLines.push(["Tracts in book", String(land.candidates.length)]);
     if (land.exchangeAcres > 0) landLines.push(["Exchange credit", `${land.exchangeAcres} acres`]);

@@ -379,7 +379,11 @@ test("Chicago: government land nine miles out, then the claim; a roof on it ends
   assert.equal(s.land.paid, true);
   assert.equal(s.leg, "claim");
   assert.equal(s.land.claimMiles, num("farm.chicago.miles"));
-  s = run(s, (x) => x.over, (acts) => acts.find((a) => a.id === "hire-hands" && a.enabled) ?? acts.find((a) => a.id === "build"));
+  s = run(s, (x) => x.over, (acts) =>
+    acts.find((a) => a.id === "cabin:move-in" && a.enabled)
+    ?? acts.find((a) => a.id === "hire-hands" && a.enabled)
+    ?? acts.find((a) => a.id === "cabin:roof:shakes" && a.enabled)
+    ?? acts.find((a) => a.id === "build"));
   const end = s.over;
   assert.equal(end.outcome, "prairie-farm");
   assert.equal(end.tier, 2);

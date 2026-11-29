@@ -3272,5 +3272,307 @@
     "unit": "multiplier",
     "tag": "invented",
     "note": "Higher window-conflict risk when entering a tract from 11-year-old notes alone without walking out or hiring a looker (Hubbard p. 95; Blois p. 226). Invented."
+  },
+  {
+    "id": "cabin.shanty.days",
+    "value": 1,
+    "unit": "days",
+    "tag": "src",
+    "source": "James H. Lawrence, \"Pioneer Recollections\", Michigan Pioneer and Historical Collections vol. 18 (1891), pp. 361-375, p. 362; Caroline Kirkland, A New Home (1839), p. 182",
+    "url": "https://archive.org/details/michiganpioneerh0018unse",
+    "confidence": "likely",
+    "note": "A 12-foot-square pole shanty thrown up in one afternoon."
+  },
+  {
+    "id": "cabin.logs.twoMenDays",
+    "value": 6,
+    "unit": "days",
+    "tag": "src",
+    "source": "James H. Lawrence, \"Pioneer Recollections\", Michigan Pioneer and Historical Collections vol. 18 (1891), pp. 361-375, p. 364",
+    "url": "https://archive.org/details/michiganpioneerh0018unse",
+    "confidence": "likely",
+    "note": "\"In a week's time we had our logs all cut for the family house\" (six working days for two men)."
+  },
+  {
+    "id": "cabin.invite.days",
+    "value": 1,
+    "unit": "days",
+    "tag": "src",
+    "source": "A. D. P. Van Buren in Samuel W. Durant, History of Kalamazoo County, Michigan (1880), pp. 89-90",
+    "url": "https://archive.org/details/bad0947.0001.001.umich.edu",
+    "confidence": "likely",
+    "note": "A day's walk through the woods to invite neighbours to a raising."
+  },
+  {
+    "id": "cabin.hands.raiseCost",
+    "value": 3,
+    "unit": "USD",
+    "tag": "src",
+    "source": "Comings 1831 account book in History of Calhoun County, Michigan (Philadelphia: L. H. Everts, 1877), p. 82",
+    "url": "https://archive.org/details/bad0868.0001.001.umich.edu",
+    "confidence": "solid",
+    "note": "Contemporary Battle Creek ledger entry: \"hands to raise 3.00\"."
+  },
+  {
+    "id": "cabin.nails.priceLb",
+    "value": 0.15,
+    "unit": "USD/lb",
+    "tag": "src",
+    "source": "James H. Lawrence, \"Pioneer Recollections\", Michigan Pioneer and Historical Collections vol. 18 (1891), pp. 361-375, p. 372",
+    "url": "https://archive.org/details/michiganpioneerh0018unse",
+    "confidence": "likely",
+    "note": "Nails cost fifteen cents a pound in 1836-37, so most houses used oak shakes held by weight poles."
+  },
+  {
+    "id": "cabin.courses",
+    "value": 10,
+    "unit": "courses",
+    "tag": "invented",
+    "note": "Horizontal log wall courses for an 18x22 ft cabin from 10-15 inch trees (Gardner pp. 94-95); exact course count is invented."
+  },
+  {
+    "id": "cabin.freezeOffset.min",
+    "value": -4,
+    "unit": "days",
+    "tag": "invented",
+    "note": "Earliest offset from snowDate for a hard freeze; r4 §11 UNRESOLVED (no 1836 Kalamazoo freeze date found)."
+  },
+  {
+    "id": "cabin.freezeOffset.max",
+    "value": 4,
+    "unit": "days",
+    "tag": "invented",
+    "note": "Latest offset from snowDate for a hard freeze; r4 §11 UNRESOLVED (no 1836 Kalamazoo freeze date found)."
+  },
+  {
+    "id": "cabin.stormP",
+    "value": 0.2,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Chance a snowy day at the claim brings a severe snowstorm that halts work or strands helpers (Dec 1835 Branch County storm, PC18 Lawrence p. 365). Invented."
+  },
+  {
+    "id": "cabin.shanty.coldMult",
+    "value": 0.35,
+    "unit": "multiplier",
+    "tag": "invented",
+    "note": "Cold exposure remaining while sleeping in a pole or hillside shanty instead of an open wagon. Invented."
+  },
+  {
+    "id": "cabin.logs.workMult",
+    "value": 0.118,
+    "unit": "multiplier",
+    "tag": "invented",
+    "note": "Scales daily felling, trimming and hauling progress from Lawrence's six-day two-man cutting rate and buildRate across land types. Invented."
+  },
+  {
+    "id": "cabin.logs.soloMult",
+    "value": 0.68,
+    "unit": "multiplier",
+    "tag": "invented",
+    "note": "Slowdown when fewer than two full workers cut and haul cabin logs alone; r4 §11 UNRESOLVED (one man's days to cut logs is unsourced)."
+  },
+  {
+    "id": "cabin.invite.minLogs",
+    "value": 25,
+    "unit": "percent",
+    "tag": "invented",
+    "note": "Minimum log cutting progress before walking the woods to invite neighbours to the raising bee. Invented."
+  },
+  {
+    "id": "cabin.bee.leadDays",
+    "value": 2,
+    "unit": "days",
+    "tag": "invented",
+    "note": "Days after inviting neighbours until the raising bee gathers (Van Buren in Durant p. 89 mentions next-day notice; two days leaves time to finish logs). Invented."
+  },
+  {
+    "id": "cabin.bee.whiskeyHeads",
+    "value": 8,
+    "unit": "people",
+    "tag": "invented",
+    "note": "Typical turnout at a raising with whiskey; r4 §11 UNRESOLVED (no head count for a Michigan log-house raising was found)."
+  },
+  {
+    "id": "cabin.bee.coffeeHeads",
+    "value": 4,
+    "unit": "people",
+    "tag": "invented",
+    "note": "Typical turnout at a temperance raising with coffee and doughnuts; r4 §11 UNRESOLVED (Durant p. 90 notes dry raisings drew fewer hands)."
+  },
+  {
+    "id": "cabin.bee.whiskeyInjuryP",
+    "value": 0.14,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Chance of a raising injury when whiskey is passed around (Kirkland p. 71 blames a jug of whiskey for mashed thumbs and head blows). Invented."
+  },
+  {
+    "id": "cabin.bee.coffeeShortP",
+    "value": 0.35,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Chance too few neighbours turn out for a temperance raising without whiskey (Durant p. 90 notes the first two dry raisings failed). Invented."
+  },
+  {
+    "id": "cabin.bee.coffeePartial",
+    "value": 4,
+    "unit": "courses",
+    "tag": "invented",
+    "note": "Wall courses raised when a temperance raising turns out too short of hands to finish. Invented."
+  },
+  {
+    "id": "cabin.bee.stormCourses",
+    "value": 3,
+    "unit": "courses",
+    "tag": "invented",
+    "note": "Wall courses raised before a snowstorm strands or turns back the raising crew (PC18 Lawrence p. 365). Invented."
+  },
+  {
+    "id": "cabin.raise.aloneRate",
+    "value": 0.34,
+    "unit": "courses/worker/day",
+    "tag": "invented",
+    "note": "Log courses rolled up per worker-day by the family alone without neighbours or raising hands. Invented."
+  },
+  {
+    "id": "cabin.raise.aloneFatigue",
+    "value": 10,
+    "unit": "points/day",
+    "tag": "invented",
+    "note": "Daily fatigue from rolling heavy cabin logs up alone without a raising crew. Invented."
+  },
+  {
+    "id": "cabin.roof.barkDays",
+    "value": 1,
+    "unit": "days",
+    "tag": "invented",
+    "note": "Days to lay a quick bark or grass roof (PC32 Beal p. 238, Durant p. 89); duration is invented."
+  },
+  {
+    "id": "cabin.roof.shakesMult",
+    "value": 8.5,
+    "unit": "multiplier",
+    "tag": "invented",
+    "note": "Daily oak-shakes roof progress multiplier over buildRate (no nails needed, PC32 Beal p. 238 & PC18 Lawrence p. 372). Invented."
+  },
+  {
+    "id": "cabin.roof.shinglesMult",
+    "value": 5.8,
+    "unit": "multiplier",
+    "tag": "invented",
+    "note": "Daily oak-shingles roof progress multiplier over buildRate (riving and shaving shingles takes longer than shakes, PC18 Lawrence p. 364). Invented."
+  },
+  {
+    "id": "cabin.nails.lbs",
+    "value": 10,
+    "unit": "lbs",
+    "tag": "invented",
+    "note": "Pounds of nails bought at 15 cents/lb (PC18 Lawrence p. 372) to shingle a cabin roof; poundage is invented."
+  },
+  {
+    "id": "cabin.shingleFrostMult",
+    "value": 0.55,
+    "unit": "multiplier",
+    "tag": "invented",
+    "note": "Slowdown riving and nailing shingles in hard frost (timber frozen like a rock, nails brittle, PC18 Lawrence pp. 364-365). Invented."
+  },
+  {
+    "id": "cabin.finish.days",
+    "value": 1,
+    "unit": "days",
+    "tag": "invented",
+    "note": "Days for one cabin finishing job (clay chinking, puncheon floor, plank door, window, or stick-and-clay chimney; Comings 1831 finished in 5 days for two hands). Invented."
+  },
+  {
+    "id": "cabin.glass.cost",
+    "value": 2,
+    "unit": "USD",
+    "tag": "invented",
+    "note": "Cost of a small four- or six-light window sash of glass (Durant p. 89, PC32 Beal p. 238); price is invented."
+  },
+  {
+    "id": "cabin.chimney.fireP",
+    "value": 0.04,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Small risk of a stick-and-clay chimney catching fire when clay bares off the sticks (PC32 Beal pp. 238-239). Invented."
+  },
+  {
+    "id": "cabin.winter.shakesRisk",
+    "value": 0.03,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Slight winter chill risk under an oak-shakes roof where snow sifts through the loft (Calhoun 1877 pp. 52-53). Invented."
+  },
+  {
+    "id": "cabin.winter.barkRisk",
+    "value": 0.24,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Winter illness risk under a leaky bark or grass roof (PC32 Beal p. 238, Durant p. 89). Invented."
+  },
+  {
+    "id": "cabin.winter.unchinkedRisk",
+    "value": 0.18,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Winter exposure risk in an unchinked cabin with cracks between logs (PC18 Lawrence p. 363, PC32 Beal p. 238). Invented."
+  },
+  {
+    "id": "cabin.winter.noDoorRisk",
+    "value": 0.12,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Winter exposure risk moving in without a plank door (Kirkland pp. 72, 182). Invented."
+  },
+  {
+    "id": "cabin.winter.noWindowRisk",
+    "value": 0.08,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Winter exposure risk with only a quilt or gap for a window (Kirkland p. 182). Invented."
+  },
+  {
+    "id": "cabin.winter.paperWindowRisk",
+    "value": 0.02,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Slight winter draft with oiled paper instead of glass (Kirkland, Forest Life vol. 2 p. 208). Invented."
+  },
+  {
+    "id": "cabin.winter.noChimneyRisk",
+    "value": 0.1,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Winter exposure risk without a built hearth and stick-and-clay chimney (Kirkland pp. 48, 72, 182). Invented."
+  },
+  {
+    "id": "cabin.winter.earthFloorRisk",
+    "value": 0.04,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Damp winter chill from an earth floor versus hewed puncheons (Durant p. 89, Kirkland p. 48). Invented."
+  },
+  {
+    "id": "cabin.winter.severeAt",
+    "value": 0.36,
+    "unit": "probability",
+    "tag": "invented",
+    "note": "Combined cabin exposure threshold at which winter lung fever becomes life-threatening (Kirkland p. 182). Invented."
+  },
+  {
+    "id": "cabin.winter.deathScale",
+    "value": 0.8,
+    "unit": "multiplier",
+    "tag": "invented",
+    "note": "Chance that a severe winter lung illness in an unfinished or bark-roofed cabin turns fatal. Invented."
+  },
+  {
+    "id": "cabin.hands.boardRations",
+    "value": 0.25,
+    "unit": "rations/hand/day",
+    "tag": "invented",
+    "note": "Daily board rations fed to each hired hand (\"two hands and board\", Comings 1831 in Calhoun 1877 p. 82). Invented."
   }
 ]
