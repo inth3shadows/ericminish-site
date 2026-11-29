@@ -2152,9 +2152,16 @@
     "weight": "#w.frequent",
     "once": true,
     "when": {
-      "shelter": [
-        ">=",
-        "#ev.raising.min"
+      "all": [
+        {
+          "shelter": [
+            ">=",
+            "#ev.raising.min"
+          ]
+        },
+        {
+          "cabinStage": "walls"
+        }
       ]
     },
     "scene": "cabin",

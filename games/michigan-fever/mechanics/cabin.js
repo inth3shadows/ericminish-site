@@ -184,6 +184,7 @@ export function applyShelterDelta(ctx, amount) {
     if (rem > 0 && c.courses < maxCourses) {
       const addCourses = Math.min(maxCourses - c.courses, Math.max(1, Math.round((rem / 35) * maxCourses)));
       c.courses = Math.min(maxCourses, c.courses + addCourses);
+      if (c.courses >= maxCourses && c.bee && !c.bee.done) c.bee = null;
       rem -= (addCourses / maxCourses) * 35;
     }
     if (rem > 0 && !c.roof) {
@@ -320,7 +321,9 @@ export function cabinActions(ctx, { isSunday, provisionsOpen, provisionsCost, an
     const nailCost = c.nailsBought ? 0 : nailsCost(num);
     const shinLabel = c.roofKind === "shingles" && c.roofWork > 0
       ? `Continue oak shingles roof (${Math.round(c.roofWork)}% done, ${days} days)`
-      : `Rive and lay oak shingles (${P.money(nailCost)} for nails, ${days} days)`;
+      : c.nailsBought
+        ? `Rive and lay oak shingles (${days} days, nails in hand)`
+        : `Rive and lay oak shingles (${P.money(nailCost)} for nails, ${days} days)`;
     const shinDetail = frozen
       ? "Best roof, but hard frost slows riving and makes nails brittle."
       : "Best roof for winter; nails at 15 cents a pound.";
@@ -665,38 +668,58 @@ export function performCabinAction(ctx, a, { passDay, maybeEvent }) {
         if (wx === "storm") {
           const gain = Math.min(maxCourses - c.courses, num("cabin.bee.stormCourses"));
           c.courses += gain;
+          if (c.courses >= maxCourses && c.bee && !c.bee.done) c.bee = null;
           syncShelter(s, num);
           ctx.emit({ type: "narrate", text: `The hired raising hands fight through the snow to notch ${gain} courses before the storm drives everyone indoors.` });
         } else {
           c.courses = maxCourses;
+          if (c.bee && !c.bee.done) c.bee = null;
           syncShelter(s, num);
           ctx.emit({ type: "narrate", text: `With paid raising hands on the corners, all ${maxCourses} courses of the log walls go up in a single day.`, cue: "shelter", pct: 75 });
         }
         maybeEvent(ctx, "claim", "ev.p.claim");
         return;
       }
-      // Rolling logs up with the family alone: slow and gruelling.
+      // Rolling logs up with the family alone: slow and gruelling, credited per day.
       let worked = 0;
+      let stormed = 0;
+      let acc = 0;
+      let credited = 0;
       for (let d = 0; d < a.days && !s.over && c.courses < maxCourses; d++) {
         const wx = rollClaimWeather(ctx);
         if (d === 0) ctx.emit({ type: "weather", weather: wx === "storm" ? "snow" : wx });
-        passDay(ctx, { kind: "raise-alone", lodged: false });
+        let dayKind = "raise-alone";
+        if (wx === "storm") dayKind = "halt";
+        passDay(ctx, { kind: dayKind, lodged: false });
         if (s.over) return;
-        if (wx === "storm") continue;
+        if (wx === "storm") {
+          stormed += 1;
+          continue;
+        }
         worked += 1;
+        const snowMult = isSnowy(s, num) ? num("shelter.snowMult") : 1;
+        acc += H.workUnits(s, num) * num("cabin.raise.aloneRate") * snowMult;
+        const target = Math.max(worked === 1 && c.courses + 1 >= maxCourses ? 1 : 0, Math.round(acc));
+        const gain = Math.max(0, target - credited);
+        if (gain > 0) {
+          c.courses = Math.min(maxCourses, c.courses + gain);
+          credited += gain;
+          syncShelter(s, num);
+        }
       }
       if (s.over) return;
-      if (worked > 0) {
-        const snowMult = isSnowy(s, num) ? num("shelter.snowMult") : 1;
-        const gain = Math.max(1, Math.round(H.workUnits(s, num) * num("cabin.raise.aloneRate") * snowMult * worked));
-        c.courses = Math.min(maxCourses, c.courses + gain);
+      if (worked > 0 && credited === 0 && c.courses < maxCourses) {
+        c.courses = Math.min(maxCourses, c.courses + 1);
         syncShelter(s, num);
       }
+      if (c.courses >= maxCourses && c.bee && !c.bee.done) c.bee = null;
       ctx.emit({
         type: "narrate",
-        text: c.courses >= maxCourses
-          ? "Backs aching from rolling heavy timber on skids alone, the family finally lays the tenth course."
-          : `Rolling the heavy logs alone is gruelling work; the walls stand ${c.courses} of ${maxCourses} courses high.`,
+        text: worked === 0 && stormed > 0
+          ? "Driving snowstorms keep the family off the log skids; no new courses go up."
+          : c.courses >= maxCourses
+            ? "Backs aching from rolling heavy timber on skids alone, the family finally lays the tenth course."
+            : `Rolling the heavy logs alone is gruelling work; the walls stand ${c.courses} of ${maxCourses} courses high.`,
       });
       maybeEvent(ctx, "claim", "ev.p.claim");
       return;
@@ -846,7 +869,7 @@ export function summary(state, num) {
     door: c.door,
     window: c.window,
     chimney: Boolean(c.chimney),
-    bee: c.bee ? {
+    bee: c.bee && (c.bee.done || c.courses < maxCourses) ? {
       daysLeft: Math.max(0, c.bee.day - state.day),
       ready: !c.bee.done && state.day >= c.bee.day,
       refresh: c.bee.refresh,
@@ -867,15 +890,18 @@ export function summary(state, num) {
 const isObj = (x) => x != null && typeof x === "object" && !Array.isArray(x);
 const isNum = (x) => typeof x === "number" && Number.isFinite(x);
 
-export function cabinReadable(c) {
+export function cabinReadable(c, maxCourses = 10) {
   if (!isObj(c)) return false;
   if (!FIRST_SHELTERS.includes(c.firstShelter)) return false;
   if (!isNum(c.logs) || c.logs < 0 || c.logs > 100) return false;
-  if (!Number.isInteger(c.courses) || c.courses < 0 || c.courses > 20) return false;
-  if (c.roof !== null && !ROOFS.includes(c.roof)) return false;
+  if (!Number.isInteger(c.courses) || c.courses < 0 || c.courses > maxCourses) return false;
+  if (c.roof !== null && (!ROOFS.includes(c.roof) || c.courses < maxCourses)) return false;
   if (c.roofKind !== null && !ROOFS.includes(c.roofKind)) return false;
   if (!isNum(c.roofWork) || c.roofWork < 0 || c.roofWork > 100) return false;
   if (typeof c.chinked !== "boolean" || typeof c.chimney !== "boolean" || typeof c.movedIn !== "boolean") return false;
+  if (typeof c.nailsBought !== "boolean" || typeof c.winterResolved !== "boolean") return false;
+  if (c.shanty !== undefined && typeof c.shanty !== "boolean") return false;
+  if (c.shared !== undefined && typeof c.shared !== "boolean") return false;
   if (!FLOORS.includes(c.floor) || !DOORS.includes(c.door) || !WINDOWS.includes(c.window)) return false;
   if (c.weather !== undefined && !CLAIM_WEATHERS.includes(c.weather)) return false;
   if (c.bee !== null) {

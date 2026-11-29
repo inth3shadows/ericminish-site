@@ -1081,7 +1081,12 @@ function act(ctx, a, params) {
       const cost = L.landCost(num, acres);
       const face = P.noteFace(s);
       if (!P.payLand(s, num, cost, { useNotes: true, tender: P.landTender(s, num, acres, false, L.beforeDeadline(s, num)) })) return;
-      L.settle(ctx, { id: "chi", kind: "prairie", poor: false, known: true, miles: num("farm.chicago.miles"), via: "chicago" }, acres, P.noteFace(s) === face);
+      L.settle(ctx, {
+        id: "chi", kind: "prairie", landType: "prairie", timber: "none", soilRate: 1,
+        water: "stream", swampShare: 0, seasonalMarsh: false, yellowOpenings: false,
+        poor: false, known: true, looked: true, lookerChecked: true, discovered: true,
+        miles: num("farm.chicago.miles"), via: "chicago",
+      }, acres, P.noteFace(s) === face);
       ctx.emit({ type: "narrate", text: `The Receiver counts out ${P.money(cost)} and writes your receipt for ${acres} acres of prairie.`, cue: "receipt" });
       T.startLeg(ctx, "claim");
       if (!s.gear.team && !s.gear.teamster) s.gear.teamster = true;
@@ -1265,7 +1270,7 @@ function stranded(ctx) {
   if (s.pending || !["town", "office"].includes(s.phase)) return false;
   const open = actions(ctx).filter((a) => a.enabled !== false);
   if (open.some((a) => a.remedy)) return false;
-  if (open.some((a) => a.forward && (s.phase !== "office" || a.type !== "explore" || P.valueHere(s, ctx.num) >= landCostSmall(ctx)))) return false;
+  if (open.some((a) => a.forward && (s.phase !== "office" || a.type !== "explore" || s.land.exchangeAcres > 0 || P.valueHere(s, ctx.num) >= landCostSmall(ctx)))) return false;
   if (!H.living(s).some((p) => p.age >= ctx.num("age.adult"))) return true;
   if (H.ableAdults(s, ctx.num) > 0) return false;
   return !open.some((a) => a.type === "rest");
@@ -1275,8 +1280,9 @@ function checkEnd(ctx) {
   const end = endOf(ctx);
   if (!end) return null;
   const tier = Pa.tierOf(ctx.state, ctx.num, end.outcome);
-  // On a path the full win is tier 2; the main route keeps its own "won" (land and a roof).
-  return { ...end, won: ctx.state.vars.path ? tier === 2 : end.won, tier };
+  // On a path the full win is tier 2; the main route keeps its own "won" (land and a roof),
+  // never true when tier is 0 (no surviving household).
+  return { ...end, won: tier === 0 ? false : (ctx.state.vars.path ? tier === 2 : end.won), tier };
 }
 
 function endOf(ctx) {
@@ -1285,12 +1291,14 @@ function endOf(ctx) {
   const path = s.vars.path;
   if (path && path !== "ohio") return pathEnd(ctx, path);
   const roofed = s.land.paid && C.isRoofed(s, num);
-  if (roofed && (s.land.cabin?.movedIn || C.isFullyFinished(s, num))) return { outcome: "settled", won: true };
+  if (roofed && (s.land.cabin?.movedIn || C.isFullyFinished(s, num))) {
+    return Pa.household(s, num) ? { outcome: "settled", won: true } : { outcome: "orphaned", won: false };
+  }
   if (compare(s.date, s.vars.winterDate) >= 0) {
-    if (roofed) return { outcome: "settled", won: true };
+    if (roofed) return Pa.household(s, num) ? { outcome: "settled", won: true } : { outcome: "orphaned", won: false };
     return { outcome: s.land.paid ? "roofless" : "winter", won: false };
   }
-  if (!s.land.paid && compare(s.date, num("date.deadline")) > 0) {
+  if (!s.land.paid && !(s.land.exchangeAcres > 0) && compare(s.date, num("date.deadline")) > 0) {
     const coinAfterBroker = s.purse.coin + Math.floor(P.paperValue(s, num) * (1 - num("broker.fee")));
     if (coinAfterBroker < landCostSmall(ctx)) return { outcome: "deadline", won: false };
   }
@@ -1312,8 +1320,10 @@ function pathEnd(ctx, path) {
       if (late) return { outcome: "spring-noland", won: false };
       break;
     case "chicago":
-      if (roofed && (s.land.cabin?.movedIn || C.isFullyFinished(s, num))) return { outcome: "prairie-farm", won: true };
-      if (late && roofed) return { outcome: "prairie-farm", won: true };
+      if (roofed && (s.land.cabin?.movedIn || C.isFullyFinished(s, num))) {
+        return Pa.household(s, num) ? { outcome: "prairie-farm", won: true } : { outcome: "orphaned", won: false };
+      }
+      if (late && roofed) return Pa.household(s, num) ? { outcome: "prairie-farm", won: true } : { outcome: "orphaned", won: false };
       if (late && s.land.paid) return { outcome: "prairie-roofless", won: false };
       if (late && Pa.lotHeld(s)) return { outcome: "lot-held", won: false };
       if (late) return { outcome: "no-farm", won: false };
@@ -1352,7 +1362,7 @@ function ending(ctx, end) {
     // The kin's own place, wherever the family stopped (PC7: a family lost on the way).
     text: [baseText, cabinLine, landLine].filter(Boolean).join(" "),
     tier: end.tier,
-    tierText: T0.tiers[path ?? "main"][String(end.tier)],
+    tierText: (end.tier === 0 && E.tierText) ? E.tierText : T0.tiers[path ?? "main"][String(end.tier)],
     path,
     score: {
       acres: s.land.paid ? s.land.acres : 0,
@@ -1400,6 +1410,13 @@ const conditions = {
   looker: (arg, ctx) => ctx.state.land.looker === arg,
   candidates: ([op, n], ctx, vars) => cmpN(ctx.state.land.candidates.length, op, resolve(n, ctx, vars)),
   shelter: ([op, n], ctx, vars) => cmpN(ctx.state.land.shelter, op, resolve(n, ctx, vars)),
+  cabinStage: (arg, ctx) => {
+    const c = ctx.state.land.cabin;
+    if (!c) return false;
+    const maxCourses = ctx.num("cabin.courses");
+    const stage = c.logs < 100 ? "logs" : c.courses < maxCourses ? "walls" : !c.roof ? "roof" : "finish";
+    return list(arg).includes(stage);
+  },
   snow: (arg, ctx) => T.isSnowy(ctx.state, ctx.num) === arg,
   // Fatigue: the most tired living person, and the team.
   tired: ([op, n], ctx, vars) => cmpN(H.maxFatigue(ctx.state), op, resolve(n, ctx, vars)),
@@ -1486,7 +1503,14 @@ const effects = {
     if (!P.pay(ctx.state, ctx.num, cost)) return;
     L.withdraw(ctx);
     // The speculator takes paper first (P.pay); whether any went is recorded (PB6).
-    L.settle(ctx, { id: "spec", kind, poor: false, known: true, miles: ctx.num("mi.claimMin"), via: "speculator" }, a, P.noteFace(ctx.state) === face);
+    const landType = kind === "prairie" ? "prairie" : kind === "timber" ? "beech_maple" : "oak_openings";
+    const timber = kind === "prairie" ? "none" : kind === "timber" ? "heavy" : "good";
+    L.settle(ctx, {
+      id: "spec", kind, landType, timber, soilRate: 1,
+      water: "stream", swampShare: 0, seasonalMarsh: false, yellowOpenings: false,
+      poor: false, known: true, looked: true, lookerChecked: true, discovered: true,
+      miles: ctx.num("mi.claimMin"), via: "speculator",
+    }, a, P.noteFace(ctx.state) === face);
     ctx.emit({ type: "narrate", text: `You pay ${P.money(cost)} and take the speculator's deed for ${a} acres.` });
   },
   morale: (amount, ctx, vars) => addRes(ctx, "morale", resolve(amount, ctx, vars)),
@@ -1786,6 +1810,7 @@ function readable(route, s) {
   // (absent from a save made before it, which reads as none).
   if (!(s.vars.repairLeft == null || (Number.isInteger(s.vars.repairLeft) && s.vars.repairLeft >= 1))) return false;
   if (!(s.vars.griefHeld == null || typeof s.vars.griefHeld === "boolean")) return false;
+  if (!isDate(s.vars.snowDate) || !isDate(s.vars.winterDate)) return false;
   if (s.vars.freezeDate !== undefined && !isDate(s.vars.freezeDate)) return false;
   if (!isObj(s.purse?.notes) || !(s.purse.notes.il === undefined || Number.isInteger(s.purse.notes.il))) return false;
   const tieOk = (t) => isObj(t) && M.TIE_IDS.includes(t.id) && Number.isInteger(t.amount) && Number.isInteger(t.sent)
@@ -1797,7 +1822,7 @@ function readable(route, s) {
     && MAIL_STATUS.includes(m.status) && MAIL_KEYS.includes(m.key)
     && (m.key === "kin" || m.key === "call" ? m.tie === null : s.ties.some((t) => t.id === m.tie));
   if (!s.mail.every(mailOk)) return false;
-  return pathReadable(s) && landReadable(s);
+  return pathReadable(s) && landReadable(s, route.num("cabin.courses"));
 }
 
 // Phase C1: validate land candidates, active tract, notes, exchange state, and speculator offer.
@@ -1816,25 +1841,42 @@ function candReadable(c) {
   if (c.lookerChecked !== undefined && typeof c.lookerChecked !== "boolean") return false;
   if (c.discovered !== undefined && typeof c.discovered !== "boolean") return false;
   if (c.notes !== undefined && c.notes !== null) {
-    if (!isObj(c.notes) || typeof c.notes.header !== "string" || typeof c.notes.closing !== "string"
-      || typeof c.notes.label !== "string" || !Array.isArray(c.notes.lines)) return false;
+    const n = c.notes;
+    const yearOk = (Number.isInteger(n.year) && n.year > 0) || (typeof n.year === "string" && n.year.length > 0);
+    if (!isObj(n) || typeof n.header !== "string" || typeof n.closing !== "string"
+      || typeof n.label !== "string" || typeof n.section !== "string" || typeof n.township !== "string"
+      || !yearOk || !Array.isArray(n.lines)
+      || !n.lines.every((row) => isObj(row) && typeof row.ch === "string" && typeof row.text === "string")) return false;
   }
   return true;
 }
 
-function landReadable(s) {
+function landReadable(s, maxCourses = 10) {
   const l = s.land;
   if (!isObj(l) || !Array.isArray(l.candidates)) return false;
+  if (typeof l.paid !== "boolean" || typeof l.ready !== "boolean") return false;
+  if (!Number.isInteger(l.queue) || l.queue < 0) return false;
   if (!l.candidates.every(candReadable)) return false;
+  if (l.applied !== null) {
+    if (!isObj(l.applied) || typeof l.applied.cand !== "string"
+      || !Number.isInteger(l.applied.acres) || l.applied.acres <= 0
+      || !l.candidates.some((c) => c.id === l.applied.cand)) return false;
+  }
   if (l.tract !== null && !candReadable(l.tract)) return false;
+  if (l.paid && l.tract === null && (s.phase === "claim" || !s.flags?.kinLand)) return false;
   if (l.exchanged !== undefined && typeof l.exchanged !== "boolean") return false;
   if (l.bookPopulated !== undefined && typeof l.bookPopulated !== "boolean") return false;
   if (l.exchangeAcres !== undefined && (!Number.isInteger(l.exchangeAcres) || l.exchangeAcres < 0)) return false;
+  if (l.exchangeCoin !== undefined && typeof l.exchangeCoin !== "boolean") return false;
   if (l.specOffer !== undefined && l.specOffer !== null) {
     const sp = l.specOffer;
-    if (!isObj(sp) || !["openings", "prairie", "timber"].includes(sp.kind) || !isNum(sp.price) || !Number.isInteger(sp.acres) || !isNum(sp.miles)) return false;
+    if (!isObj(sp) || !["openings", "prairie", "timber"].includes(sp.kind)
+      || (sp.landType !== undefined && !S.LAND_TYPES.includes(sp.landType))
+      || !isNum(sp.price) || sp.price < 0
+      || !Number.isInteger(sp.acres) || sp.acres <= 0
+      || !isNum(sp.miles) || sp.miles < 0) return false;
   }
-  if (l.cabin !== undefined && !C.cabinReadable(l.cabin)) return false;
+  if (l.cabin !== undefined && !C.cabinReadable(l.cabin, maxCourses)) return false;
   return true;
 }
 

@@ -96,12 +96,16 @@ export function arrange(actions, { pace = null } = {}) {
     groups.more.unshift(...ordered.splice(i, 1));
   }
   // If too many groups remain, fold trailing secondary groups into "More" so top stays <= MAX_TOP.
-  for (const k of ["post", "trade", "stay"]) {
+  for (const k of ["post", "trade", "stay", "pivot", "lot", "help", "finish", "walk"]) {
     if (ordered.length + used() <= room) break;
     if (groups[k].length) {
       groups.more.push(...groups[k]);
       groups[k] = [];
     }
+  }
+  // Last-resort guarantee: if forward items + groups still exceed room, move trailing forward items into "More".
+  while (ordered.length + used() > room && ordered.length > 1) {
+    groups.more.unshift(ordered.pop());
   }
   // A group of one is just a button, if there is room for it.
   for (const k of ["walk", "roof", "help", "finish", "pivot", "lot", "post", "trade", "stay", "more"]) {

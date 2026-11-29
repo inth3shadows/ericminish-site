@@ -191,6 +191,12 @@
       "title": "No one left",
       "text": "None of {family} lived to see the claim.",
       "epilogue": []
+    },
+    "orphaned": {
+      "title": "No adult left",
+      "text": "The cabin stands on the claim, but no adult of {family} lived through the winter to hold it. Neighbours take in the surviving children until word reaches kin back east.",
+      "tierText": "The household did not survive the winter: no adult remains to hold the claim.",
+      "epilogue": []
     }
   },
   "epilogue": [
@@ -592,6 +598,12 @@
           "title": "Stranded",
           "text": "{Family} are stuck at {place} with no money to go on and no one well enough to earn it. The Chicago boom will go on without them.",
           "epilogue": []
+        },
+        "orphaned": {
+          "title": "No adult left",
+          "text": "The prairie cabin stands, but no adult of {family} lived through the winter to hold it. Neighbours take in the surviving children until word reaches kin back east.",
+          "tierText": "The household did not survive the winter: no adult remains to hold the prairie farm.",
+          "epilogue": []
         }
       },
       "epilogue": [
@@ -635,6 +647,12 @@
         "stranded": {
           "title": "Stranded",
           "text": "{Family} are stuck at {place} with no money to go on and no one well enough to earn it, and no land of their own in Ohio.",
+          "epilogue": []
+        },
+        "orphaned": {
+          "title": "No adult left",
+          "text": "The cabin stands on the Ohio claim, but no adult of {family} lived through the winter to hold it. Neighbours take in the surviving children until word reaches kin back east.",
+          "tierText": "The household did not survive the winter: no adult remains to hold the claim in Ohio.",
           "epilogue": []
         }
       },

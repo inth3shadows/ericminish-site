@@ -49,7 +49,7 @@ export function candidateLabel(c) {
     const q = c.poor ? "low and wet" : c.soilRate === 1 ? "dry, first-rate" : "dry, fair soil";
     return `${typeLabel}, ${c.miles} miles out, ${q}`;
   }
-  const shownType = c.seasonalMarsh ? S.LAND_TYPE_LABEL.wet_prairie : typeLabel;
+  const shownType = c.seasonalMarsh ? "low meadow" : typeLabel;
   return `${shownType}, ${c.miles} miles out, ${apparentPoor(c) ? "low and wet" : "looks dry"}`;
 }
 
@@ -384,6 +384,8 @@ export function settle(ctx, tract, acres, coin) {
   land.candidates = [];
   land.applied = null;
   land.ready = false;
+  land.exchangeAcres = 0;
+  land.exchangeCoin = false;
   if (!tract.known && !tract.notes) {
     tract.known = true;
     tract.discovered = true;
@@ -484,7 +486,7 @@ function revealedView(c) {
   }
   // Walked without a looker: seasonal marsh appears dry; yellow openings looks 2nd-rate.
   return {
-    landType: c.seasonalMarsh ? "wet_prairie" : c.landType,
+    landType: c.seasonalMarsh ? "prairie" : c.landType,
     soilRate: c.yellowOpenings ? 2 : c.soilRate,
     water: c.water,
     timber: c.timber,

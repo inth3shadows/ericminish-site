@@ -3360,7 +3360,7 @@
   },
   {
     "id": "cabin.logs.workMult",
-    "value": 0.118,
+    "value": 0.148,
     "unit": "multiplier",
     "tag": "invented",
     "note": "Scales daily felling, trimming and hauling progress from Lawrence's six-day two-man cutting rate and buildRate across land types. Invented."
@@ -3451,7 +3451,7 @@
   },
   {
     "id": "cabin.roof.shakesMult",
-    "value": 8.5,
+    "value": 9.0,
     "unit": "multiplier",
     "tag": "invented",
     "note": "Daily oak-shakes roof progress multiplier over buildRate (no nails needed, PC32 Beal p. 238 & PC18 Lawrence p. 372). Invented."
