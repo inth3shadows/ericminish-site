@@ -17,6 +17,7 @@ TITLE = "Review skills on real code: a three-rep benchmark of Claude Code review
 DATE = "2026-11-11"
 D = json.load(open(os.path.join(HERE, "data.json")))
 FU = json.load(open(os.path.join(HERE, "followup-builtin-high.json")))  # Section 5.7, a separate adjudication round
+F8 = json.load(open(os.path.join(HERE, "followups-2026-11.json")))  # Section 5.8, three more rounds, each with its own controls
 A, C = D["arms"], D["comparisons"]
 
 NAMES = {
@@ -133,7 +134,8 @@ def econ_fig():
     X = lambda m: x0 + m / mmax * (x1 - x0)  # noqa: E731
     Y = lambda v: y1 - min(v, ymax) / ymax * (y1 - y0)  # noqa: E731
     lo, hi = (lambda m: breakeven("dual_nocg - none", m, bound="hi")), (lambda m: breakeven("dual_nocg - none", m, bound="lo"))
-    out = ['<svg viewBox="0 0 680 300" role="img" aria-labelledby="t-econ" class="chart">',
+    # The right-hand legend needs about 210 units beyond the plot's x=520.
+    out = ['<svg viewBox="0 0 800 300" role="img" aria-labelledby="t-econ" class="chart chart-wide">',
            '<title id="t-econ">Break-even value of a caught defect against triage minutes per finding</title>',
            f'<polygon points="{X(0):.1f},{Y(lo(0)):.1f} {X(mmax):.1f},{Y(lo(mmax)):.1f} {X(mmax):.1f},{Y(hi(mmax)):.1f} '
            f'{X(0):.1f},{Y(hi(0)):.1f}" style="fill: var(--accent); opacity: 0.15"/>',
@@ -152,7 +154,7 @@ def econ_fig():
         out += [f'<line class="c-tick" x1="{x0 - 5}" x2="{x0}" y1="{Y(v):.1f}" y2="{Y(v):.1f}"/>',
                 f'<text class="c-axis" x="{x0 - 9}" y="{Y(v) + 4:.1f}" text-anchor="end">{v}</text>']
     out += [f'<text class="c-axis" x="{(x0 + x1) / 2:.0f}" y="{y1 + 38}" text-anchor="middle">Minutes to triage one finding</text>',
-            f'<text class="c-axis" x="16" y="{(y0 + y1) / 2:.0f}" text-anchor="middle" transform="rotate(-90 16 {(y0 + y1) / 2:.0f})">'
+            '<text class="c-axis" x="16" y="150" text-anchor="middle" transform="rotate(-90 16 150)">'
             'Break-even, minutes per caught defect</text>', '</svg>']
     return "\n".join(out)
 
@@ -161,10 +163,11 @@ def forest():
     arms = [a for a in ORDER if a != "none"]
     lo = min(A[a]["minus_bare"]["ci95"][0] for a in arms) - 2
     hi = max(A[a]["minus_bare"]["ci95"][1] for a in arms) + 2
-    x0, x1, row = 220, 650, 30
+    # Reserve 280 units for left labels, retaining the 430-unit plot width.
+    x0, x1, row = 280, 710, 30
     X = lambda v: x0 + (v - lo) / (hi - lo) * (x1 - x0)  # noqa: E731
     base = 20 + row * len(arms)
-    out = [f'<svg viewBox="0 0 680 {base + 50}" role="img" aria-labelledby="t-forest" class="chart">',
+    out = [f'<svg viewBox="0 0 800 {base + 50}" role="img" aria-labelledby="t-forest" class="chart chart-wide">',
            '<title id="t-forest">Real defects per rep, difference from bare Claude Code (A)</title>',
            f'<line class="c-zero" x1="{X(0):.1f}" x2="{X(0):.1f}" y1="10" y2="{base}"/>']
     for i, a in enumerate(arms):
@@ -350,13 +353,44 @@ def main():
     fu_lo, fu_hi, fu_dn = FU["arms"]["builtin"], FU["arms"]["builtin_high"], FU["arms"]["dual_nocg"]
     fu_c = FU["contrasts"]
     fu_ci = lambda k: f"{sg(fu_c[k]['ci95'][0])} to {sg(fu_c[k]['ci95'][1])}"  # noqa: E731
-    fu_row = lambda name, a: (f"<tr><td>{name}</td><td>{', '.join(str(r) for r in a['reps'])}</td>"  # noqa: E731
-                              f"<td>{f1(a['real_per_rep'])}</td><td>{f1(a['ci95'][0])} to {f1(a['ci95'][1])}</td>"
-                              f"<td>{a['precision']:.2f}</td><td>{a['cost_per_review']:.2f}</td><td>{a['secs_per_review']}</td></tr>")
-    t8 = ("<div class=\"table-scroll\"><table><tr><th>Arm</th><th>Reps</th><th>Real / rep</th><th>95% interval</th>"
-          "<th>Precision</th><th>Est. $ / review</th><th>s / review</th></tr>"
+    fu_row = lambda name, a: (f"<tr><td>{name}</td><td class=\"num\">{', '.join(str(r) for r in a['reps'])}</td>"  # noqa: E731
+                              f"<td class=\"num\">{f1(a['real_per_rep'])}</td><td class=\"num\">{f1(a['ci95'][0])} to {f1(a['ci95'][1])}</td>"
+                              f"<td class=\"num\">{a['precision']:.2f}</td><td class=\"num\">{a['cost_per_review']:.2f}</td><td class=\"num\">{a['secs_per_review']}</td></tr>")
+    builtin_high_table = ("<div class=\"table-scroll\"><table><tr><th>Arm</th><th class=\"num\">Reps</th><th class=\"num\">Real / rep</th><th class=\"num\">95% interval</th>"
+          "<th class=\"num\">Precision</th><th class=\"num\">Est. $ / review</th><th class=\"num\">s / review</th></tr>"
           + fu_row("Built-in /code-review, low (as run)", fu_lo) + fu_row("Built-in /code-review, high", fu_hi)
           + fu_row("Dual review", fu_dn) + "</table></div>")
+
+    ln, vr, fl = F8["sonnet_lane"]["data"], F8["verify_round"]["data"], F8["filter"]["data"]
+    lnA, lnC = ln["arms"], ln["contrasts"]
+    rng = lambda c, f=f1: f"{f(c['ci95'][0])} to {f(c['ci95'][1])}"  # noqa: E731
+    t9 = table(["Arm", "Model", "Reps", "Real / rep", "95% interval", "Precision", "Est. $ / review", "s / review"],
+               [[lbl, mdl, ", ".join(str(r) for r in lnA[a]["reps"]), f1(lnA[a]["real_per_rep"]), rng(lnA[a]),
+                 f"{lnA[a]['precision']:.2f}", f"{lnA[a]['cost_per_review']:.2f}", lnA[a]["secs_per_review"]]
+                for a, lbl, mdl in (("builtin_high", "Built-in /code-review, high", "Opus 5.5"),
+                                    ("builtin_high_sonnet", "Built-in /code-review, high", "Sonnet 5.5"),
+                                    ("dual_nocg", "Dual review", "Opus 5.5 + Sonnet 5.5 agent"),
+                                    ("dual_sonnet", "Dual review", "Sonnet 5.5 throughout"))], num_from=2)
+    vm, vA, vn = vr["metrics"], vr["arms"], vr["tasks"]
+    sgi = lambda x: ("+" if x > 0 else "−" if x < 0 else "") + f"{abs(x):g}"  # noqa: E731
+    vrow = lambda k, lbl: [lbl, vm[k]["verify_full"]["value"], vm[k]["verify_agent"]["value"],  # noqa: E731
+                           f"{sgi(vm[k]['agent_minus_full']['value'])} ({rng(vm[k]['agent_minus_full'], sgi)})"]
+    t10 = table(["Real defects found", "Dual review round 2", "Agent alone", "Difference (95% interval)"],
+                [vrow("total", "All"), vrow("fix_introduced", "Introduced by the fix"),
+                 vrow("still_open", "Still open from round 1"), vrow("old", "Older, not in the change"),
+                 ["Est. $ / review", f"{vA['verify_full']['cost'] / vn:.2f}", f"{vA['verify_agent']['cost'] / vn:.2f}", ""],
+                 ["s / review", vA["verify_full"]["secs_per_review"], vA["verify_agent"]["secs_per_review"], ""]])
+    flA, flC = fl["arms"], fl["contrasts"]
+    t11 = table(["Arm", "Reviews", "Real / rep", "95% interval", "Not real defects in main list / rep", "Real defects only in Unconfirmed / rep",
+                 "S1+S2 / rep", "Est. $ / review", "s / review"],
+                [[lbl, flA[a]["cells"], f1(flA[a]["real_per_rep"]["value"]), rng(flA[a]["real_per_rep"]),
+                  f1(flA[a]["not_real_main_per_rep"]["value"]),
+                  "no Unconfirmed list" if a == "dual_nocg" else f1(flA[a]["demoted_per_rep"]["value"]),
+                  f1(flA[a]["S1S2_per_rep"]["value"]), f"{flA[a]['cost_per_review']:.2f}", flA[a]["secs_per_review"]]
+                 for a, lbl in (("dual_nocg", "Dual review (control)"), ("dual_filter", "Dual review + filter"),
+                                ("triple_filter2", "Filter + third reviewer (Opus)"))])
+    fc = lambda pair, m: f"{sg(flC[pair][m]['value'])} ({rng(flC[pair][m], sg)})"  # noqa: E731
+    nr_cut = lambda a: 100 * -flC[f"{a} - dual_nocg"]["not_real_main"]["value"] / flA["dual_nocg"]["not_real_main_per_rep"]["value"]  # noqa: E731
     abstract = (
         f"Skill packs for Claude Code promise better code review, but they are rarely measured on their users' own code. "
         f"I ran {narms} review bundles (bare Claude Code twice, the built-in review command, five public skill packs, "
@@ -394,8 +428,9 @@ def main():
       <div class="note"><p><b>Review.</b> Checked independently against the data by two models from other families
         over five review rounds, and Section 5.6 (economics) over two more; the headline difference moved from +22.0 to {sg(dn['minus_bare']['value'])} as
         attribution was tightened (<a href="protocol/changelog.md">changelog</a>). Every number on this page is
-        generated from <a href="data.json">data.json</a>, and Section 5.7's from
-        <a href="followup-builtin-high.json">followup-builtin-high.json</a>.</p></div>
+        generated from <a href="data.json">data.json</a>, Section 5.7's from
+        <a href="followup-builtin-high.json">followup-builtin-high.json</a>, and Section 5.8's from
+        <a href="followups-2026-11.json">followups-2026-11.json</a>.</p></div>
 
       <div class="summary"><p><b>Abstract.</b> {html.escape(abstract)}</p></div>
 
@@ -646,7 +681,7 @@ def main():
         adjudication packets. Intervals are from the same task bootstrap ({FU['bootstrap']['B']:,} resamples).
         The controls' values differ from Table 2 because the labels differ, so compare within Table 8 only.</p>
       <figure><figcaption>Table 8. The built-in command at high, judged in one round with its controls. Estimated cost is
-        Claude Code's token-cost estimate.</figcaption>{t8}</figure>
+        Claude Code's token-cost estimate.</figcaption>{builtin_high_table}</figure>
       <p>At <code>high</code> the built-in command found {f1(fu_c['builtin_high - builtin']['value'])} more real
         defects per rep than as run ({fu_ci('builtin_high - builtin')}). Dual review found
         {f1(fu_c['dual_nocg - builtin_high']['value'])} more than the built-in command at high
@@ -656,6 +691,49 @@ def main():
         Table 2 measures the command at the level its agent picked, and most of dual review's lead over it comes from
         running the same command at <code>high</code>. Whether dual review's second reviewer adds defects beyond
         that is not settled by these reps. This follow-up was not checked by the two reviewing models.</p>
+
+      <h3>5.8 Later follow-ups (November 2026)</h3>
+      <p>Three more questions were tested after publication. Each was adjudicated in its own round with its controls
+        judged again in that round, by the same protocol as Section 5.7: two blind Opus judges per task, one attribution
+        judge per task, and the task bootstrap ({ln['bootstrap']['B']:,} resamples). Labels move between rounds, so compare
+        within each table only. None of this section was checked by the two reviewing models.</p>
+      <p><b>A Sonnet review lane.</b> Could Sonnet 5.5 replace Opus 5.5 where dual review uses Opus? On the same
+        {ln['tasks']} tasks, three more reps each, the built-in command at <code>high</code> and the whole of dual review
+        were run on Sonnet and compared with their Opus versions (Table 9). On Sonnet the built-in command found
+        {f1(-lnC['builtin_high_sonnet - builtin_high']['value'])} fewer real defects per rep
+        (difference {rng(lnC['builtin_high_sonnet - builtin_high'], sg)}) and dual review
+        {f1(-lnC['dual_sonnet - dual_nocg']['value'])} fewer ({rng(lnC['dual_sonnet - dual_nocg'], sg)}), at well under half
+        the estimated cost. Both intervals exclude zero, so
+        dual review stays on Opus.</p>
+      <figure><figcaption>Table 9. Opus and Sonnet in the built-in command at high and in dual review, judged in one
+        round. Dual review's control is reps 1–2.</figcaption>{t9}</figure>
+      <p><b>A cheaper verify round.</b> Dual review's second round checks a fix against a ledger of the first round's
+        findings. I replayed {vn} second rounds from my own pull requests, one rep each, and compared dual review's round 2
+        with the code-review agent alone given the same ledger (Table 10). The agent alone found
+        {-vm['total']['agent_minus_full']['value']} fewer real defects in total (difference
+        {rng(vm['total']['agent_minus_full'], sgi)}), including {-vm['fix_introduced']['agent_minus_full']['value']} fewer among
+        the defects the fix introduced, at about a quarter of the estimated cost. Almost every defect in these tasks was graded S3, so severity could not separate the two.
+        Round 2 stays as it is.</p>
+      <figure><figcaption>Table 10. Verify round: dual review's round 2 against the agent alone, {vn} tasks, totals over
+        one rep.</figcaption>{t10}</figure>
+      <p><b>A precision filter and a third reviewer.</b> Two changes to dual review's merge step were tested together
+        with dual review as control (Table 11). The filter keeps a finding in the main list only when its reviewer gave a
+        concrete failing input and the wrong output, or two reviewers raised it independently, and moves the rest to an
+        Unconfirmed list. The second arm adds a third reviewer, the same agent and brief pinned to Opus. Only the main
+        list is scored. With the filter, real defects changed by {fc('dual_filter - dual_nocg', 'real')} per rep and S1+S2
+        defects by {fc('dual_filter - dual_nocg', 'S1S2')}, while findings that were not real defects fell by
+        {nr_cut('dual_filter'):.0f}% ({sg(flC['dual_filter - dual_nocg']['not_real_main']['value'])} per rep,
+        {rng(flC['dual_filter - dual_nocg']['not_real_main'], sg)}). That missed the one-third cut set
+        in advance, and about {f1(flA['dual_filter']['demoted_per_rep']['value'])} real defects per rep moved to the
+        Unconfirmed list, none graded S1 or S2. The third reviewer changed real defects by
+        {fc('triple_filter2 - dual_nocg', 'real')} at about {flA['triple_filter2']['cost_per_review'] / flA['dual_nocg']['cost_per_review']:.1f}
+        times the estimated cost. Neither change was adopted. {len(fl['excluded_cells'])} of the third reviewer's
+        {flA['triple_filter2']['cells'] + len(fl['excluded_cells'])} reviews are left out because the session wrote a
+        summary after its report and the harness scored the summary; its numbers here are from the rest. Severity in
+        this round was graded by Opus, and {f1(flA['dual_nocg']['credited_no_severity_per_rep']['value'])} credited defects
+        per rep (planted defects with no graded item) have no severity in every arm.</p>
+      <figure><figcaption>Table 11. The filter and the third reviewer against dual review, judged in one round; reps 3–5
+        for the new arms, 1–2 for the control.</figcaption>{t11}</figure>
 
       <h2 id="limits">6 Limitations <a class="anchor" href="#limits" aria-label="Link to this section">#</a></h2>
       <ul>
@@ -728,7 +806,8 @@ def main():
         <a href="protocol/seeds/round2.json">round 2</a>, <a href="protocol/seeds/round2-hybrid-rep0.json">round 2
         hybrids, rep 0</a>. <a href="data.json">data.json</a> holds every figure on this page with its interval, and
         <a href="attribution.json">attribution.json</a> the defect catalogue and claim mappings behind them;
-        <a href="followup-builtin-high.json">followup-builtin-high.json</a> holds Section 5.7's figures.</p>
+        <a href="followup-builtin-high.json">followup-builtin-high.json</a> holds Section 5.7's figures and
+        <a href="followups-2026-11.json">followups-2026-11.json</a> Section 5.8's.</p>
 
       <h2 id="cite">How to cite <a class="anchor" href="#cite" aria-label="Link to this section">#</a></h2>
       <pre><code>@misc{{minish2026reviewskills,
@@ -743,7 +822,9 @@ def main():
     head = tpl[:tpl.index("<body>")]
     chrome = tpl[tpl.index("<body>"):tpl.index('<main class="post-shell"')]
     footer = tpl[tpl.index("</article>"):]
-    desc = html.escape(abstract[:300].rsplit(" ", 1)[0] + "…", quote=True)
+    desc = html.escape(
+        f"I compared {narms} Claude Code review bundles on {ntask} tasks from real commits, with three repetitions per task. "
+        "The post reports defect detection, finding precision, estimated token cost and runtime.", quote=True)
     head = head.replace("Measuring coding agents by what happens to their code", html.escape(TITLE))
     head = head.replace("measuring-coding-agents", SLUG).replace("2026-11-01", DATE)
     head = re.sub(r'(<meta name="description" content=")[^"]*', r"\g<1>" + desc, head)

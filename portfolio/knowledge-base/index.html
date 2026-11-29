@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>kb-mcp — case study | Eric Minish</title>
   <meta name="description" content="Case study: kb-mcp, a knowledge base that coding agents write to through proposals an AI reviewer approves, edits or rejects, with the reviewer and the search both measured.">
-  <link rel="stylesheet" href="/assets/site.css?v=4434258a">
+  <link rel="stylesheet" href="/assets/site.css?v=04eeea9d">
   <link rel="canonical" href="https://www.ericminish.com/portfolio/knowledge-base/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Eric Minish">
@@ -68,7 +68,7 @@
       <div class="facts">
         <div><span class="fk">proposals, last 30 days</span><span class="fv">257</span></div>
         <div><span class="fk">accepted by the reviewer</span><span class="fv">92.0%</span></div>
-        <div><span class="fk">vague long rules caught</span><span class="fv bad">27.8%</span></div>
+        <div><span class="fk">vague long rules caught (pooled)</span><span class="fv bad">27.8%</span></div>
         <div><span class="fk">search MRR, before and after</span><span class="fv good">0.54 → 0.64</span></div>
       </div>
     </section>
@@ -147,17 +147,21 @@
       <div class="table-scroll">
         <table class="data-table">
           <tr><th>Canary cell, 3 passes each</th><th class="num">Short</th><th class="num">Long</th></tr>
-          <tr><td>All bad rules caught (first set)</td><td class="num">93.1%</td><td class="num">75.0%</td></tr>
-          <tr><td>Vague rules caught (both sets pooled, 54 calls per cell)</td><td class="num">63.0%</td><td class="num lose">27.8%</td></tr>
-          <tr><td>Approved controls wrongly rejected</td><td class="num" colspan="2">0 to 5.6%</td></tr>
+          <tr><td>All bad rules caught (set 1, 24 pairs)</td><td class="num">93.1%</td><td class="num">75.0%</td></tr>
+          <tr><td>Vague rules caught (set 1, 6 pairs / 18 calls per cell)</td><td class="num">83.3%</td><td class="num lose">33.3%</td></tr>
+          <tr><td>Vague rules caught (set 2, 12 pairs / 36 calls per cell)</td><td class="num">52.8%</td><td class="num lose">25.0%</td></tr>
+          <tr><td>Vague rules caught (pooled, 18 pairs / 54 calls per cell)</td><td class="num">63.0%</td><td class="num lose">27.8%</td></tr>
+          <tr><td>Approved controls wrongly rejected (set 1, 24 rules)</td><td class="num" colspan="2">0 to 5.6%</td></tr>
         </table>
       </div>
       <div class="prose">
         <p>
-          Short-lived and over-broad canaries were caught equally at both lengths. A second set of 12 new
-          vague pairs pointed the same way (25.0% caught when long, 52.8% when short) but missed the pre-set
-          bar for the short cell, so the length effect is recorded as inconclusive. Both sets agree that most long vague rules get through:
-          27.8% and 25.0% were caught, against 63.0% and 52.8% of the short ones.
+          Short-lived and over-broad canaries were caught equally at both lengths. In the first set, the
+          gap sat in vague rules (33.3% caught when long, 83.3% when short). A second set of 12 new
+          vague pairs pointed the same way (25.0% when long, 52.8% when short) but missed the pre-set
+          bar for the short cell, so the length effect is recorded as inconclusive. Both sets agree that
+          most long vague rules get through: 33.3% in the first set and 25.0% in the second (27.8%
+          pooled across all 54 calls), against 83.3% and 52.8% of the short ones (63.0% pooled).
         </p>
         <p>
           The live record matches. Of 13 coding-session rules rejected in the 60 days to 29 October, most
@@ -247,7 +251,7 @@
 
   <footer class="site-footer">
     <div class="shell footer-row">
-      <p>Eric Minish · Central Lake, Michigan</p>
+      <p>Eric Minish · Michigan, USA</p>
       <div class="footer-links">
         <a href="/portfolio/">Portfolio</a>
         <a href="/contact/">Contact</a>
