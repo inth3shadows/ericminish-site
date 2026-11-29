@@ -46,7 +46,7 @@
     <section class="hero">
       <div class="hero-copy">
         <h1>inbox-triage privacy policy</h1>
-        <p class="lede">Effective 20 October 2026.</p>
+        <p class="lede">Effective 28 November 2026.</p>
       </div>
       <aside class="note">
         <p>Applies to <a href="/inbox-triage/">inbox-triage</a>, a personal tool run by Eric Minish for himself and family members who choose to use it. The tool labels and archives messages from senders of promotions and newsletters, and writes a local digest of what it archived.</p>
@@ -77,8 +77,8 @@
 
       <h2>What is stored, and where</h2>
       <ul>
-        <li>A list of sender addresses and the group each was sorted into, the digest, and a small run-state file, which the tool uses to keep track of its state between runs.
-          These live on a private computer controlled by Eric Minish.</li>
+        <li>A list of sender addresses and the group each was sorted into (along with backup copies of that list on a private network drive), the digest, and a small run-state file, which the tool uses to keep track of its state between runs.
+          These live on private hardware controlled by Eric Minish.</li>
         <li>The Google sign-in token, which lets the tool access your Gmail account, is kept in a private password vault and is used only by the tool's daily run.</li>
       </ul>
 
@@ -102,8 +102,8 @@
 
       <h2>How to revoke access or delete your data</h2>
       <ul>
-        <li>Revoke access at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. The tool stops working for your account immediately.</li>
-        <li>Ask for your stored sender list and digest to be deleted by writing to <a href="mailto:hi@ericminish.com">hi@ericminish.com</a>. The stored sender list and digest will be deleted within 30 days.</li>
+        <li>Revoke access at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Revoking invalidates the Google sign-in token immediately, and the tool stops working for your account.</li>
+        <li>Ask for your stored data to be deleted by writing to <a href="mailto:hi@ericminish.com">hi@ericminish.com</a>. All data stored for your account &mdash; the sender list (including its local backup copies), the digest, the run-state file, and the Google sign-in token kept in the private password vault &mdash; will be deleted within 30 days. Stored data is kept until you ask for it to be deleted or stop using the tool.</li>
       </ul>
 
       <h2>What happens when this policy changes</h2>
