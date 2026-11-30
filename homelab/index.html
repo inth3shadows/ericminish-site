@@ -50,13 +50,12 @@
       <div class="hero-copy">
         <h1>Homelab</h1>
         <p class="lede">
-          Ten Proxmox hosts support websites, agent tooling, data jobs and media. Monitoring,
-          storage and recovery are part of the work of keeping them usable.
+          Ten Proxmox hosts support websites, agent tooling, data jobs and media.
         </p>
       </div>
       <aside class="note">
         <p>Public routes come through Cloudflare Tunnel, a Cloudflare service that connects a private server to the internet. Nothing is port-forwarded.</p>
-        <p>Inventory updated <strong><time datetime="2026-11-30">30 November 2026</time></strong>. The list describes assigned roles; availability changes separately.</p>
+        <p>Inventory updated <strong><time datetime="2026-11-30">30 November 2026</time></strong>.</p>
       </aside>
     </section>
 
@@ -71,7 +70,6 @@
 
     <section class="section">
       <div class="section-head"><div><h2>What each host is for</h2></div></div>
-      <p class="fine" style="margin:-4px 0 16px">Open a host to see its hardware and assigned workloads. The badges name roles.</p>
       <div class="nodes nodes-wide">
         <details class="node">
           <summary class="node-head">
@@ -142,7 +140,7 @@
           </summary>
           <div class="node-detail">
             <p class="node-board">Lenovo ThinkCentre M710q</p>
-            <p>Previously used for local-model experiments. The ollama-01 container is retained but stopped; no application workload is currently assigned. At the 30 November 2026 check, no guests were running.</p>
+            <p>No application workload assigned. The ollama-01 container is stopped.</p>
           </div>
         </details>
         <details class="node">
@@ -194,18 +192,35 @@
           </div>
         </details>
       </div>
-      <p class="fine" style="margin-top:12px">
-        Roles move around. This is a hand-maintained inventory.
-        A reachable host does not prove every job succeeded. Uptime Kuma, job results and backup-freshness checks provide separate evidence.
-      </p>
-      <p class="fine">
-        After the NAS relocation on 29 November, drive identification, client mounts and dependent media services were checked.
-        The recovery exposed two follow-ups: NFS startup after a network interruption, and stale container mounts after a storage outage.
-      </p>
-      <p class="fine">
-        Outside this server count, a Ryzen desktop runs native Ubuntu for development and shared terminal services.
-        An Intel MacBook Air running Linux currently has no assigned application workload. Its earlier classifier experiments remain research work.
-      </p>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><div><h2>Other machines</h2></div></div>
+      <div class="nodes nodes-wide">
+        <details class="node">
+          <summary class="node-head">
+            <span class="node-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="24" height="17" rx="2"/><line x1="16" y1="22" x2="16" y2="27"/><line x1="10" y1="27" x2="22" y2="27"/></svg></span>
+            <span class="node-name">desktop</span>
+            <span class="node-spec">Ryzen · Ubuntu</span>
+            <span class="node-state">development</span>
+          </summary>
+          <div class="node-detail">
+            <p>Development workstation and shared web terminal host.</p>
+          </div>
+        </details>
+        <details class="node">
+          <summary class="node-head">
+            <span class="node-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="20" height="16" rx="2"/><path d="M6 21 3 27h26l-3-6"/></svg></span>
+            <span class="node-name">MacBook Air</span>
+            <span class="node-spec">Core i3-1000NG4 · 8 GB</span>
+            <span class="node-state">unassigned</span>
+          </summary>
+          <div class="node-detail">
+            <p class="node-board">Apple MacBook Air (2020 Intel)</p>
+            <p>Linux. No application workload assigned.</p>
+          </div>
+        </details>
+      </div>
     </section>
 
     <section class="section">
