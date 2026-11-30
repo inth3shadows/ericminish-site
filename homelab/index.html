@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Homelab | Eric Minish</title>
-  <meta name="description" content="Homelab notes from Eric Minish covering public-site routing, monitoring, and recovery habits behind live work.">
+  <meta name="description" content="Ten Proxmox hosts, their assigned workloads, and practical notes on monitoring, backup limits and recovery improvements.">
   <link rel="stylesheet" href="/assets/site.css?v=04eeea9d">
   <link rel="canonical" href="https://www.ericminish.com/homelab/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Eric Minish">
   <meta property="og:title" content="Homelab — Eric Minish">
-  <meta property="og:description" content="Ten machines running live routing, monitoring and backups, and what their silent failures taught me.">
+  <meta property="og:description" content="Ten Proxmox hosts, their assigned workloads, and practical notes on monitoring, backup limits and recovery improvements.">
   <meta property="og:url" content="https://www.ericminish.com/homelab/">
   <meta property="og:image" content="https://www.ericminish.com/assets/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Homelab — Eric Minish">
-  <meta name="twitter:description" content="Ten machines running live routing, monitoring and backups, and what their silent failures taught me.">
+  <meta name="twitter:description" content="Ten Proxmox hosts, their assigned workloads, and practical notes on monitoring, backup limits and recovery improvements.">
   <meta name="twitter:image" content="https://www.ericminish.com/assets/og.png">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 </head>
@@ -50,39 +50,39 @@
       <div class="hero-copy">
         <h1>Homelab</h1>
         <p class="lede">
-          Ten machines that run live work: websites, routing, monitoring, storage, and the backup
-          and recovery setup that keeps them usable.
+          Ten Proxmox hosts support websites, agent tooling, data jobs and media. Monitoring,
+          storage and recovery are part of the work of keeping them usable.
         </p>
       </div>
       <aside class="note">
         <p>Public routes come through Cloudflare Tunnel, a Cloudflare service that connects a private server to the internet. Nothing is port-forwarded.</p>
-        <p>Last updated <strong>July 2026</strong>.</p>
+        <p>Inventory updated <strong><time datetime="2026-11-30">30 November 2026</time></strong>. The list describes assigned roles; availability changes separately.</p>
       </aside>
     </section>
 
     <section class="section">
       <div class="facts">
-        <div><span class="fk">machines</span><span class="fv">10</span></div>
-        <div><span class="fk">all</span><span class="fv good">live</span></div>
-        <div><span class="fk">public surfaces</span><span class="fv">3</span></div>
-        <div><span class="fk">backups</span><span class="fv">nightly</span></div>
+        <div><span class="fk">Proxmox hosts</span><span class="fv">10</span></div>
+        <div><span class="fk">inventory</span><span class="fv">30 Nov 2026</span></div>
+        <div><span class="fk">isolation</span><span class="fv">LXC / VMs</span></div>
+        <div><span class="fk">recovery</span><span class="fv">PBS + snapshots</span></div>
       </div>
     </section>
 
     <section class="section">
-      <div class="section-head"><div><h2>What each machine runs</h2></div></div>
-      <p class="fine" style="margin:-4px 0 16px">Open a machine to see what it is and what it runs.</p>
+      <div class="section-head"><div><h2>What each host is for</h2></div></div>
+      <p class="fine" style="margin:-4px 0 16px">Open a host to see its hardware and assigned workloads. The badges name roles.</p>
       <div class="nodes nodes-wide">
         <details class="node">
           <summary class="node-head">
             <span class="node-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="26" height="14" rx="3"/><circle cx="9" cy="16" r="1.6"/><line x1="15" y1="16" x2="24" y2="16"/></svg></span>
             <span class="node-name">nuc1</span>
             <span class="node-spec">Core i7-5557U · 2c/4t</span>
-            <span class="node-state">live</span>
+            <span class="node-state">apps</span>
           </summary>
           <div class="node-detail">
             <p class="node-board">Intel NUC5i7RYB</p>
-            <p>Runs the knowledge graph (a database that stores facts and the links between them) and a task-scheduler app, each in its own container (an isolated package holding an app and everything it needs to run).</p>
+            <p>Runs the knowledge base for agent tooling, the Honeyslate task scheduler and SignedIntake, a document-signing app. Each has its own Linux container; the knowledge base includes Postgres, an embedding service, a proposal reviewer and a dashboard.</p>
           </div>
         </details>
         <details class="node">
@@ -90,11 +90,11 @@
             <span class="node-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="26" height="14" rx="3"/><circle cx="9" cy="16" r="1.6"/><line x1="15" y1="16" x2="24" y2="16"/></svg></span>
             <span class="node-name">nuc2</span>
             <span class="node-spec">Core i5-3427U · 2c/4t · 15 GB</span>
-            <span class="node-state">live</span>
+            <span class="node-state">core</span>
           </summary>
           <div class="node-detail">
             <p class="node-board">Intel D53427RKE</p>
-            <p>This is the always-on core. It runs primary DNS (the service that turns site names into network addresses), this website, a user interface for fantasy-football projections, a weekly competitive-intelligence pipeline, and the print server.</p>
+            <p>The always-on core: primary DNS (the service that turns names into network addresses), this website, football projections, two competitive-intelligence pipelines, a print server, secrets automation, a vacation planner and a poetry tool.</p>
           </div>
         </details>
         <details class="node">
@@ -102,11 +102,11 @@
             <span class="node-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="26" height="14" rx="3"/><circle cx="9" cy="16" r="1.6"/><line x1="15" y1="16" x2="24" y2="16"/></svg></span>
             <span class="node-name">nuc3</span>
             <span class="node-spec">Core i5-5250U · 2c/4t</span>
-            <span class="node-state">live</span>
+            <span class="node-state">playback</span>
           </summary>
           <div class="node-detail">
             <p class="node-board">Intel NUC5i5RYB</p>
-            <p>Runs the film, television and music servers, plus backup DNS and the internal HTTPS proxy. The proxy sits in front of every service on the LAN (the local network) and serves each one over HTTPS.</p>
+            <p>Runs the film, television and music servers, plus backup DNS and an internal HTTPS proxy. The proxy gives selected services on the local network a named HTTPS address.</p>
           </div>
         </details>
         <details class="node">
@@ -114,11 +114,11 @@
             <span class="node-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="26" height="14" rx="3"/><circle cx="9" cy="16" r="1.6"/><line x1="15" y1="16" x2="24" y2="16"/></svg></span>
             <span class="node-name">nuc4</span>
             <span class="node-spec">Proxmox host</span>
-            <span class="node-state">live</span>
+            <span class="node-state">ingest</span>
           </summary>
           <div class="node-detail">
             <p class="node-board">ECS mini PC</p>
-            <p>This machine runs Proxmox, software for running virtual machines. It stores and processes the media library and is kept off the public network entirely.</p>
+            <p>Runs a media-ingest virtual machine with the download and library-management tools. Downloads use a VPN with an egress guard; the media library is stored on the NAS.</p>
           </div>
         </details>
         <details class="node">
@@ -126,11 +126,11 @@
             <span class="node-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="22" height="22" rx="2.5"/><circle cx="11" cy="11" r="1.6"/><line x1="16" y1="11" x2="22" y2="11"/><line x1="10" y1="21" x2="22" y2="21"/></svg></span>
             <span class="node-name">m710q1</span>
             <span class="node-spec">Tiny desktop</span>
-            <span class="node-state">live</span>
+            <span class="node-state">tooling</span>
           </summary>
           <div class="node-detail">
             <p class="node-board">Lenovo ThinkCentre M710q</p>
-            <p>Runs a watchdog, called the origin-health sentinel, that checks services from behind the public edge (the Cloudflare layer visitors reach first).</p>
+            <p>Runs the origin-health sentinel, which checks the servers behind Cloudflare Tunnel, alongside research, archiving and application guests and a second continuous-integration runner host.</p>
           </div>
         </details>
         <details class="node">
@@ -138,11 +138,11 @@
             <span class="node-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="22" height="22" rx="2.5"/><circle cx="11" cy="11" r="1.6"/><line x1="16" y1="11" x2="22" y2="11"/><line x1="10" y1="21" x2="22" y2="21"/></svg></span>
             <span class="node-name">m710q2</span>
             <span class="node-spec">Tiny desktop</span>
-            <span class="node-state">live</span>
+            <span class="node-state">unassigned</span>
           </summary>
           <div class="node-detail">
             <p class="node-board">Lenovo ThinkCentre M710q</p>
-            <p>Kept as reserve capacity. It is left unassigned so there is somewhere to move a workload in a hurry.</p>
+            <p>Previously used for local-model experiments. The ollama-01 container is retained but stopped; no application workload is currently assigned. At the 30 November 2026 check, no guests were running.</p>
           </div>
         </details>
         <details class="node">
@@ -150,11 +150,11 @@
             <span class="node-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="22" height="22" rx="2.5"/><circle cx="11" cy="11" r="1.6"/><line x1="16" y1="11" x2="22" y2="11"/><line x1="10" y1="21" x2="22" y2="21"/></svg></span>
             <span class="node-name">m710q3</span>
             <span class="node-spec">Core i5-7500T · 4c/4t · 35 W</span>
-            <span class="node-state">live</span>
+            <span class="node-state">sites</span>
           </summary>
           <div class="node-detail">
             <p class="node-board">Lenovo ThinkCentre M710q</p>
-            <p>Hosts client websites. It runs the edge proxy and the web server behind it.</p>
+            <p>Hosts client websites, the edge proxy and the web server behind it. It also runs the TTRPG app, speech recognition for subtitles and one of the continuous-integration runner hosts.</p>
           </div>
         </details>
         <details class="node">
@@ -162,11 +162,11 @@
             <span class="node-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="22" height="22" rx="2.5"/><circle cx="11" cy="11" r="1.6"/><line x1="16" y1="11" x2="22" y2="11"/><line x1="10" y1="21" x2="22" y2="21"/></svg></span>
             <span class="node-name">m93p</span>
             <span class="node-spec">Core i5 · tiny desktop</span>
-            <span class="node-state">live</span>
+            <span class="node-state">monitoring</span>
           </summary>
           <div class="node-detail">
             <p class="node-board">Lenovo ThinkCentre M93p</p>
-            <p>Runs scraping and data-collection jobs, and the push-notification server that alerts me when one of them stops.</p>
+            <p>Runs the public-data harvester, the Michigan wine scraper, Uptime Kuma monitoring, SearXNG search and Scrutiny disk-health monitoring. The former push-notification server has been retired.</p>
           </div>
         </details>
         <details class="node">
@@ -174,29 +174,37 @@
             <span class="node-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="20" rx="2"/><rect x="22" y="12" width="6" height="8" rx="1"/><circle cx="9" cy="11" r="1.5"/><line x1="8" y1="20" x2="16" y2="20"/></svg></span>
             <span class="node-name">optiplex</span>
             <span class="node-spec">Small form factor</span>
-            <span class="node-state">live</span>
+            <span class="node-state">apps</span>
           </summary>
           <div class="node-detail">
             <p class="node-board">Dell OptiPlex</p>
-            <p>Used for staging and odd jobs. It currently runs a time-tracking app that has no permanent home.</p>
+            <p>Runs Kimai for time tracking. Historical home-automation and other guests remain stopped.</p>
           </div>
         </details>
         <details class="node">
           <summary class="node-head">
             <span class="node-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="20" rx="2"/><rect x="22" y="12" width="6" height="8" rx="1"/><circle cx="9" cy="11" r="1.5"/><line x1="8" y1="20" x2="16" y2="20"/></svg></span>
             <span class="node-name">nas</span>
-            <span class="node-spec">871 GB local · 787 GB pool</span>
-            <span class="node-state">live</span>
+            <span class="node-spec">Network storage + backup server</span>
+            <span class="node-state">storage</span>
           </summary>
           <div class="node-detail">
             <p class="node-board">HP ProDesk 600 G3 SFF</p>
-            <p>Stores media, backups and a lab scratch area on network shares.</p>
+            <p>Stores media, backups, harvested files and a lab scratch area on network shares. It also runs Proxmox Backup Server and the music-sync guest. The backup copies share this host and its disk enclosure, so they share a failure risk.</p>
           </div>
         </details>
       </div>
       <p class="fine" style="margin-top:12px">
-        Roles move around. This table is written by hand, and the states above were last checked on 17 November 2026.
-        Uptime Kuma, the monitoring tool, holds the live view.
+        Roles move around. This is a hand-maintained inventory.
+        A reachable host does not prove every job succeeded. Uptime Kuma, job results and backup-freshness checks provide separate evidence.
+      </p>
+      <p class="fine">
+        After the NAS relocation on 29 November, drive identification, client mounts and dependent media services were checked.
+        The recovery exposed two follow-ups: NFS startup after a network interruption, and stale container mounts after a storage outage.
+      </p>
+      <p class="fine">
+        Outside this server count, a Ryzen desktop runs native Ubuntu for development and shared terminal services.
+        An Intel MacBook Air running Linux currently has no assigned application workload. Its earlier classifier experiments remain research work.
       </p>
     </section>
 
@@ -209,32 +217,42 @@
           <tr><td>Caddy</td><td>Public edge, TLS (the encryption behind HTTPS), and the internal HTTPS proxy</td></tr>
           <tr><td>Nginx</td><td>Client sites</td></tr>
           <tr><td>Uptime Kuma</td><td>Monitoring</td></tr>
-          <tr><td>ntfy</td><td>Push alerts when something stops</td></tr>
-          <tr><td>Proxmox Backup Server</td><td>Nightly, written to a different machine than the one it backs up</td></tr>
-          <tr><td>Postgres</td><td>Knowledge graph behind the agent tooling</td></tr>
+          <tr><td>Scrutiny</td><td>Disk-health monitoring</td></tr>
+          <tr><td>Proxmox Backup Server</td><td>Guest backup storage on the NAS; schedules, freshness and restore results need separate checks</td></tr>
+          <tr><td>Postgres</td><td>Knowledge base and application databases</td></tr>
           <tr><td>SearXNG</td><td>Private metasearch (one query sent to several search engines) for the scraping jobs</td></tr>
+          <tr><td>Harvest</td><td>Scheduled public-data collection, with raw files on the NAS</td></tr>
+          <tr><td>CI runners</td><td>Self-hosted build and test jobs on two server hosts</td></tr>
+          <tr><td>Email alerts</td><td>Selected scheduled jobs report failures by email</td></tr>
           <tr><td>CUPS</td><td>Print server bridging two VLANs (separate virtual networks that share the same hardware)</td></tr>
         </table>
       </div>
     </section>
 
     <section class="section">
-      <div class="section-head"><div><h2>What running it has taught me</h2></div></div>
+      <div class="section-head"><div><h2>Recovery limits and next improvements</h2></div></div>
       <div class="prose">
         <p>
-          Machines, services and public surfaces (the parts reachable from the internet) are kept separate. That makes a change easier to
-          reason about, and a failure on one machine less likely to spread to the others.
+          These are remaining checks and planned improvements. The NAS backup copies share a host and
+          disk enclosure. The vacation planner has local snapshots and a NAS copy, but its failed
+          offsite backup still needs repair; the proposed Google Drive replacement has not passed a backup and restore test.
         </p>
-        <p>
-          One service spent weeks returning nothing because its configuration pointed at an IP address the machine no longer held.
-          Everything was up and nothing errored, but the results were empty. The fix was to stop
-          referring to that machine by IP address.
-        </p>
-        <p>
-          Another failure involved a workload that had to reach the internet through one specific
-          network interface. Restarting things in the right order did not guarantee that it used
-          that interface. The lesson was to bind the
-          workload to the interface by name.
+        <h3>Baseline to finish</h3>
+        <ul>
+          <li><strong>Independent recovery copies.</strong> Keep an encrypted copy away from the primary hardware, with an offline or immutable copy where practical. A second disk in the same enclosure still shares power, controller and location risks.</li>
+          <li><strong>Verified backups.</strong> Check the expected schedule and last successful backup, verify stored data regularly, and restore representative files and databases. Check restored database integrity before relying on the copy.</li>
+          <li><strong>Safe storage dependencies.</strong> After maintenance, verify the expected drives and client mounts before starting writers. Jobs should refuse to write into an empty local directory when a network share is missing.</li>
+        </ul>
+        <h3>Beyond the baseline</h3>
+        <ul>
+          <li><strong>Timed recovery drills.</strong> Restore a representative service in isolation and record the backup used, data age, elapsed time and application checks. Compare those results with how much downtime and lost work the service can tolerate.</li>
+          <li><strong>Checks that follow the work.</strong> Pair reachability with a useful result: a fresh data job, a readable media file or a database query. Alert when an expected run produces no result, as well as when a process exits.</li>
+          <li><strong>Recovery without the failed host.</strong> Keep the rebuild steps and recovery-key access available independently, then test the procedure with the original host unavailable.</li>
+        </ul>
+        <p class="fine">
+          Reference points: <a href="https://pbs.proxmox.com/docs/maintenance.html#verification">Proxmox backup verification</a>
+          and the <a href="https://www.fbi.gov/investigate/cyber/ten-actions-to-improve-cyber-resiliency">FBI recovery guidance</a>.
+          These recommendations describe the target; each needs its own completion evidence.
         </p>
       </div>
     </section>
