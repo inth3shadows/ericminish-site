@@ -15,6 +15,14 @@
     <summary>graph-assay scores the call edges codegraph and code-graph-rag produce against compiler-backed SCIP indexes. On the two held-out repositories both are right on more than 98% of the edges that can be checked, and both miss more calls than they get wrong.</summary>
   </entry>
   <entry>
+    <title>Grammars that parse and still build the wrong tree</title>
+    <link href="https://www.ericminish.com/writing/wrong-trees/"/>
+    <id>https://www.ericminish.com/writing/wrong-trees/</id>
+    <published>2026-12-03T00:00:00Z</published>
+    <updated>2026-12-03T00:00:00Z</updated>
+    <summary>A file can parse without an error and still come out as the wrong tree. I compared four tree-sitter grammars node by node with each language&#x27;s own parser. TypeScript&#x27;s upstream grammar disagreed with tsc on 30,415 nodes; my fork now disagrees on none.</summary>
+  </entry>
+  <entry>
     <title>Review skills on real code: a three-rep benchmark of Claude Code review setups</title>
     <link href="https://www.ericminish.com/writing/review-skills-benchmark/"/>
     <id>https://www.ericminish.com/writing/review-skills-benchmark/</id>
