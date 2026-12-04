@@ -4,8 +4,16 @@
   <link href="https://www.ericminish.com/writing/feed.xml" rel="self"/>
   <link href="https://www.ericminish.com/writing/"/>
   <id>https://www.ericminish.com/writing/</id>
-  <updated>2026-11-11T00:00:00Z</updated>
+  <updated>2026-12-03T00:00:00Z</updated>
   <author><name>Eric Minish</name></author>
+  <entry>
+    <title>How accurate are code-graph call edges?</title>
+    <link href="https://www.ericminish.com/writing/code-graph-call-edges/"/>
+    <id>https://www.ericminish.com/writing/code-graph-call-edges/</id>
+    <published>2026-12-03T00:00:00Z</published>
+    <updated>2026-12-03T00:00:00Z</updated>
+    <summary>graph-assay scores the call edges codegraph and code-graph-rag produce against compiler-backed SCIP indexes. On the two held-out repositories both are right on more than 98% of the edges that can be checked, and both miss more calls than they get wrong.</summary>
+  </entry>
   <entry>
     <title>Review skills on real code: a three-rep benchmark of Claude Code review setups</title>
     <link href="https://www.ericminish.com/writing/review-skills-benchmark/"/>

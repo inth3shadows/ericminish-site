@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How accurate are code-graph call edges? | Eric Minish</title>
+  <meta name="description" content="graph-assay scores the call edges codegraph and code-graph-rag produce against compiler-backed SCIP indexes. On the two held-out repositories both are right on more than 98% of the edges that can be checked, and both miss more calls than they get wrong.">
+  <link rel="stylesheet" href="/assets/site.css?v=04eeea9d">
+  <link rel="canonical" href="https://www.ericminish.com/writing/code-graph-call-edges/">
+  <link rel="alternate" type="application/atom+xml" title="Eric Minish — Writing" href="/writing/feed.xml">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Eric Minish">
+  <meta property="og:title" content="How accurate are code-graph call edges?">
+  <meta property="og:description" content="graph-assay scores the call edges codegraph and code-graph-rag produce against compiler-backed SCIP indexes. On the two held-out repositories both are right on more than 98% of the edges that can be checked, and both miss more calls than they get wrong.">
+  <meta property="og:url" content="https://www.ericminish.com/writing/code-graph-call-edges/">
+  <meta property="og:image" content="https://www.ericminish.com/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="article:published_time" content="2026-12-03">
+  <meta property="article:modified_time" content="2026-12-03">
+  <meta property="article:author" content="Eric Minish">
+  <meta property="article:tag" content="Agent evaluation">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How accurate are code-graph call edges?">
+  <meta name="twitter:description" content="graph-assay scores the call edges codegraph and code-graph-rag produce against compiler-backed SCIP indexes. On the two held-out repositories both are right on more than 98% of the edges that can be checked, and both miss more calls than they get wrong.">
+  <meta name="twitter:image" content="https://www.ericminish.com/assets/og.png">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BlogPosting","headline":"How accurate are code-graph call edges?","datePublished":"2026-12-03","dateModified":"2026-12-03","author":{"@type":"Person","name":"Eric Minish","url":"https://www.ericminish.com/about/"},"mainEntityOfPage":"https://www.ericminish.com/writing/code-graph-call-edges/","image":"https://www.ericminish.com/assets/og.png"}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-row">
+      <a class="brand" href="/">
+        <span class="brand-mark"><img src="/assets/mark.svg" alt=""></span>
+        <span class="brand-copy">
+          <strong>Eric Minish</strong>
+          <span>Personal site</span>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="/">Home</a>
+        <a href="/portfolio/">Portfolio</a>
+        <a href="/writing/" aria-current="page">Writing</a>
+        <a href="/homelab/">Homelab</a>
+        <a href="/status/">Now</a>
+        <a href="/about/">About</a>
+        <a href="/resume/">Resume</a>
+        <a href="/contact/">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="post-shell" id="main">
+    <article class="post">
+      <header class="post-header">
+        <h1>How accurate are code-graph call edges?</h1>
+        <p class="post-dek">I scored the call edges that codegraph and code-graph-rag produce against compiler-backed references,
+          on the builds of Nov 17 and on their latest releases.</p>
+        <p class="post-meta">
+          <span>By <a href="/about/">Eric Minish</a></span>
+          <span>Published <time datetime="2026-12-03">3 December 2026</time></span>
+          <!-- auto:start readtime --><span>17 min read</span><!-- auto:end readtime -->
+        </p>
+      </header>
+
+      <div class="summary">
+<p><b>Result.</b> I scored codegraph and code-graph-rag on Nov 17, and again on their latest releases, with only the tool builds changed. Both runs are scored here under the current scoring rules, SPEC version 7.0 (see "Scoring changes since Nov 17"). On the two held-out repositories (not as fresh as planned, see the erratum), codegraph's average precision went from 96.9% to 99.4% and its recall from 92.7% to 95.2%. code-graph-rag's precision stayed at about 98.6%. Its recall depends on its Go type checker, which it uses by default when Go 1.27.2 or newer is installed and which my first runs left off (see the Go checker erratum). With the checker off its held-out recall went from 88.0% to 90.4%, and with it on from 93.2% to 95.4%. This post shows both. All of codegraph's held-out gain is on httpx, a repository one of its fixes came from, so it is not blind evidence.</p>
+<p>Precision here covers the edges I could check: an edge is scored only where the reference resolves that call site, and guessed edges are left out. With the Go checker off, most of code-graph-rag's remaining recall gap is edges it labels as heuristic, which graph-assay does not count. With the checker on, none of that gap is left in the two Go repositories. Counting each caller and callee pair once, held-out precision in the rerun was 99.4% for codegraph and 93.5% for code-graph-rag.</p>
+<p><a href="https://github.com/inth3shadows/graph-assay">graph-assay</a> is a benchmark I maintain. It scores the call edges that code-graph tools produce against SCIP indexes built by compiler-backed indexers. A call edge counts as right when it reaches the definition SCIP resolves at that call site.</p>
+<p><b>Data.</b> Eight repositories from graph-assay's preregistered corpus (five dev, three held-out, at pinned commits), each tool's Nov 17 build and its latest release (codegraph 1.6.7, code-graph-rag 0.7.180), all scored on Dec 3, 2026 under SPEC 7.0. Every number below comes from the <a href="https://github.com/inth3shadows/graph-assay/releases/tag/results-2026-12">results-2026-12 release</a>.</p>
+      </div>
+
+      <nav class="toc" aria-label="Contents">
+        <p>Contents</p>
+        <ol>
+          <li><a href="#baseline-run-held-out-results">Baseline run (Nov 17): held-out results</a></li>
+          <li><a href="#erratum-the-held-out-repositories">Erratum (Dec 1, 2026): the held-out repositories were not all unseen</a></li>
+          <li><a href="#erratum-code-graph-rag-s">Erratum (Dec 1, 2026): code-graph-rag&#x27;s Go type checker was off</a></li>
+          <li><a href="#baseline-run-dev-results">Baseline run (Nov 17): dev results</a></li>
+          <li><a href="#scoring-changes-since-nov-17">Scoring changes since Nov 17 (SPEC 5.0 to 7.0)</a></li>
+          <li><a href="#rerun-on-the-latest-releases">Rerun on the latest releases</a></li>
+          <li><a href="#what-was-measured-in-the">What was measured in the baseline run</a></li>
+          <li><a href="#where-the-weakest-numbers-come">Where the weakest numbers come from</a></li>
+          <li><a href="#caveats">Caveats</a></li>
+          <li><a href="#disclosure-and-the-maintainers">Disclosure and the maintainers</a></li>
+          <li><a href="#reproduce">Reproduce</a></li>
+          <li><a href="#the-takeaway">The takeaway</a></li>
+          <li><a href="#corrections">Corrections</a></li>
+        </ol>
+      </nav>
+
+<h2 id="baseline-run-held-out-results">Baseline run (Nov 17): held-out results <a class="anchor" href="#baseline-run-held-out-results" aria-label="Link to this section">#</a></h2>
+<p>The held-out repositories are meant to be indexed only for published tables (that did not hold for all of them, see the erratum); the dev repositories are the ones used to build the scorer. This was the fourth held-out run, all on Nov 15 to 17. Results from the earlier runs prompted two scorer rules, each re-checked on dev (see Caveats). Call sites, precision / recall, in percent, re-scored under SPEC 7.0:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Repository</th>
+<th>Language</th>
+<th>codegraph</th>
+<th>code-graph-rag, Go checker off</th>
+<th>code-graph-rag, Go checker on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>httpx</td>
+<td>Python</td>
+<td class="num">93.8 / 87.0</td>
+<td class="num">97.3 / 87.9</td>
+<td class="num">97.3 / 87.9</td>
+</tr>
+<tr>
+<td>cobra</td>
+<td>Go</td>
+<td class="num">100.0 / 98.5</td>
+<td class="num">99.6 / 88.2</td>
+<td class="num">100.0 / 98.5</td>
+</tr>
+<tr>
+<td><strong>Held-out average</strong></td>
+<td></td>
+<td class="num"><strong>96.9 / 92.7</strong></td>
+<td class="num"><strong>98.5 / 88.0</strong></td>
+<td class="num"><strong>98.6 / 93.2</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>The checker only changes Go results, so the Python rows are the same in both code-graph-rag columns. The scorer's tables use code-graph-rag's default, the checker on; the averages with it off are the mean of the two rows above, so they have no interval.</p>
+<p>Guessed edges are not scored for either tool. codegraph's guessed edges and code-graph-rag's heuristic edges are reported apart and left out of precision. For code-graph-rag, a call site found only by a heuristic edge also does not count as found. If those sites counted, its held-out recall would be about 96.8% with the checker off and 97.1% with it on. So these numbers measure the edges each tool stands behind and SCIP can check, not its whole output. In httpx, SCIP gives no answer for 616 of codegraph's 2,011 call edges and 1,403 of code-graph-rag's 4,968, and 340 of code-graph-rag's are reads of Python properties, which SPEC 7.0 leaves out; precision there covers 1,395 and 1,862 edges. In cobra, with the checker off, it covers 2,205 of codegraph's 2,651 and 2,151 of code-graph-rag's 3,139; most of the rest are struct literals, which are out of scope, and code-graph-rag's heuristic edges. Heuristic edges are a large share of code-graph-rag's output: 919 of 4,968 call edges in httpx and 545 of 3,139 in cobra with the checker off (227 with it on).</p>
+<p>With only two scored held-out repositories, the averages and their 95% intervals say little on their own (codegraph 93.8 to 100.0 / 87.0 to 98.5; code-graph-rag with the checker on 97.3 to 100.0 / 87.9 to 98.5). Read the per-repository rows.</p>
+<h2 id="erratum-the-held-out-repositories">Erratum (Dec 1, 2026): the held-out repositories were not all unseen <a class="anchor" href="#erratum-the-held-out-repositories" aria-label="Link to this section">#</a></h2>
+<p>graph-assay's corpus file says it was registered on Nov 5 "before any held-out repo was indexed or read". Checking my own records before publishing, I found that is not true for two of the three. No score changes; what the held-out label means does.</p>
+<ul>
+<li><strong>httpx:</strong> on Oct 27 I indexed it with codegraph, at the same commit the corpus pins, and compared its call edges with go-to-definition from jedi, a Python analysis library. <a href="https://github.com/colbymchenry/codegraph/issues/2957">codegraph#2957</a>, filed Oct 28, came from that, and the fix shipped in 1.6.4. An earlier codegraph change of mine (<a href="https://github.com/colbymchenry/codegraph/pull/1926">#1926</a>) was also checked on httpx. Treat its codegraph rows, in both runs, as development results.</li>
+<li><strong>cobra:</strong> codegraph's own agent evaluation lists it, in a file last changed in July, so it was known to that project. I also ran another tool's agent evaluation on it in July, where agents read its code. I found no case of my tuning codegraph or graph-assay on it before Nov 5.</li>
+<li><strong>got:</strong> I found no earlier use. It is TypeScript and left out of every average anyway.</li>
+</ul>
+<p>I found no earlier use of any of them with code-graph-rag. I searched my issues and pull requests in both tools' repositories, my planning notes and codegraph's evaluation list, so use that left no record there would not show up. The scorer was not blind either: results from earlier held-out runs prompted two of its rules (see Caveats).</p>
+<p>So read "held-out" here as "not used as a dev repository", not as a blind test. The codegraph held-out average mixes httpx with cobra; the rows are more informative. The preregistered corpus file stays unchanged as the record, with this erratum beside it, and a blind run needs new repositories (<a href="https://github.com/inth3shadows/graph-assay/issues/108">graph-assay#108</a>).</p>
+<h2 id="erratum-code-graph-rag-s">Erratum (Dec 1, 2026): code-graph-rag's Go type checker was off <a class="anchor" href="#erratum-code-graph-rag-s" aria-label="Link to this section">#</a></h2>
+<p>code-graph-rag can add call edges from Go's own type checker (<code>go/types</code>) to its usual parsing. Its documentation says this is on by default (<code>GO_FRONTEND=auto</code>) when Go 1.27.2 or newer is on the PATH. My benchmark ran code-graph-rag with a PATH that had no Go on it, and the Go in my image was 1.25.4, older than it asks for. So it used its parser-only mode in both runs, and I described that as default settings. That was my mistake, not a fault in code-graph-rag.</p>
+<p>graph-assay's reproduction image now installs that Go, so code-graph-rag runs with the checker on by default, and <code>CGQA_CGR_GO_FRONTEND=treesitter</code> turns it off (see Reproduce). Every table in this post shows both settings. The checker changes only the two Go repositories, mux and cobra. On Dec 1 I ran mux and cobra three times per setting; the three runs of each setting gave the same scores.</p>
+<p>Read the "on" scores with care. The reference for Go is scip-go, which also uses <code>go/types</code>, so "on" measures agreement between two programs that use the same type checker. It is not an independent check. "On" also needs Go 1.27.2 or newer and, the first time, a download of the checker's modules; someone without those gets the "off" result. Indexing takes about two to three times as long with the checker on, on both mux and cobra, in the Dec 1 runs. (I give the ratio, not seconds: the Dec 3 runs shared the machine with other work, which slows every timing.)</p>
+<p>codegraph has no comparable setting, so it has one column.</p>
+<h2 id="baseline-run-dev-results">Baseline run (Nov 17): dev results <a class="anchor" href="#baseline-run-dev-results" aria-label="Link to this section">#</a></h2>
+<p>The dev repositories were used while building the scorer, so treat them as a second look; the held-out results are the headline. Call sites, precision / recall, in percent, re-scored under SPEC 7.0:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Repository</th>
+<th>Language</th>
+<th>codegraph</th>
+<th>code-graph-rag, Go checker off</th>
+<th>code-graph-rag, Go checker on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>requests</td>
+<td>Python</td>
+<td class="num">82.7 / 86.6</td>
+<td class="num">99.3 / 86.1</td>
+<td class="num">99.3 / 86.1</td>
+</tr>
+<tr>
+<td>click</td>
+<td>Python</td>
+<td class="num">98.5 / 90.9</td>
+<td class="num">98.0 / 84.8</td>
+<td class="num">98.0 / 84.8</td>
+</tr>
+<tr>
+<td>mux</td>
+<td>Go</td>
+<td class="num">88.7 / 82.6</td>
+<td class="num">99.0 / 69.6</td>
+<td class="num">100.0 / 96.2</td>
+</tr>
+<tr>
+<td>express</td>
+<td>JavaScript</td>
+<td class="num">97.1 / 100.0</td>
+<td class="num">96.4 / 97.8</td>
+<td class="num">96.4 / 97.8</td>
+</tr>
+<tr>
+<td><strong>Dev average</strong></td>
+<td></td>
+<td class="num"><strong>91.8 / 90.0</strong></td>
+<td class="num"><strong>98.2 / 84.6</strong></td>
+<td class="num"><strong>98.4 / 91.2</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>On the function-pair track (each caller and callee pair counted once), codegraph scores 96.8 / 94.0 held-out and 90.6 / 93.2 dev. code-graph-rag scores 92.8 / 88.0 held-out and 81.2 / 85.1 dev with the checker off, and 93.3 / 92.8 and 81.7 / 89.1 with it on. Its lowest pair precision is in click (67.5%) and express (64.1%); see "Where the weakest numbers come from".</p>
+<h2 id="scoring-changes-since-nov-17">Scoring changes since Nov 17 (SPEC 5.0 to 7.0) <a class="anchor" href="#scoring-changes-since-nov-17" aria-label="Link to this section">#</a></h2>
+<p>The Nov 17 results, and the notice I sent both maintainers that day, were scored under SPEC 5.0. Every number in this post is re-scored under SPEC 7.0 from the same tool builds and reference indexes. Three changes move the numbers here, and each applies to every tool the same way:</p>
+<ul>
+<li><strong>Calls to nested functions and to function values bound to a local now count toward recall,</strong> as they already did for precision. In Go this adds calls to closures written <code>name := func(...) {...}</code>: 46 sites in mux, all in test files, and 22 in cobra, 18 of them in test files. Neither tool makes a node for those closures, so both miss all of them, and mux and cobra recall falls by about 3.5 and 1 points for both tools. I checked that no other mux or cobra verdict changed.</li>
+<li><strong>Calls to a Python function declared with <code>typing.overload</code> now count as found when the edge goes to the implementation,</strong> as precision already allowed. Before, recall did not credit them, which understated requests and click (my earlier draft corrected this by hand in an erratum; the scorer now does it).</li>
+<li><strong>Reads of Python properties are left out</strong> of both tracks, because the reference's call sites hold no reads. This mostly affects code-graph-rag, which links them: with the checker off, its held-out pair precision in the rerun rises from 84.8% under SPEC 5.0 to 93.2% under 7.0, mostly from this rule (inferred: 345 of its httpx edges are now left out as property reads).</li>
+</ul>
+<p>Under SPEC 5.0 the held-out averages were: codegraph 96.9 / 92.8 (baseline) and 99.4 / 95.3 (rerun); code-graph-rag 98.6 / 88.1 and 98.8 / 90.4 with the checker off, and 98.8 / 93.3 and 98.8 / 95.5 with it on.</p>
+<h2 id="rerun-on-the-latest-releases">Rerun on the latest releases <a class="anchor" href="#rerun-on-the-latest-releases" aria-label="Link to this section">#</a></h2>
+<p>Builds: codegraph 1.6.7 (commit 1dd70eb2, released Nov 30) and code-graph-rag 0.7.180 from PyPI (released Dec 1). Only the tool builds changed: the same scorer (SPEC 7.0), corpus, reference indexers and image recipe as the re-scored baseline. Call sites, precision / recall, in percent, with the re-scored Nov 17 figure in brackets:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Repository</th>
+<th>Language</th>
+<th>codegraph 1.6.7</th>
+<th>code-graph-rag 0.7.180, Go checker off</th>
+<th>code-graph-rag 0.7.180, Go checker on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>httpx</td>
+<td>Python</td>
+<td class="num">98.8 / 92.0 (93.8 / 87.0)</td>
+<td class="num">97.3 / 92.3 (97.3 / 87.9)</td>
+<td class="num">97.3 / 92.3 (97.3 / 87.9)</td>
+</tr>
+<tr>
+<td>cobra</td>
+<td>Go</td>
+<td class="num">100.0 / 98.5 (100.0 / 98.5)</td>
+<td class="num">100.0 / 88.5 (99.6 / 88.2)</td>
+<td class="num">100.0 / 98.5 (100.0 / 98.5)</td>
+</tr>
+<tr>
+<td><strong>Held-out average</strong></td>
+<td></td>
+<td><strong>99.4 / 95.2</strong> (96.9 / 92.7)</td>
+<td><strong>98.6 / 90.4</strong> (98.5 / 88.0)</td>
+<td><strong>98.6 / 95.4</strong> (98.6 / 93.2)</td>
+</tr>
+<tr>
+<td>95% interval, held-out</td>
+<td></td>
+<td class="num">98.8 to 100.0 / 92.0 to 98.5</td>
+<td></td>
+<td class="num">97.3 to 100.0 / 92.3 to 98.5</td>
+</tr>
+<tr>
+<td>requests</td>
+<td>Python</td>
+<td class="num">84.6 / 91.0 (82.7 / 86.6)</td>
+<td class="num">99.3 / 90.2 (99.3 / 86.1)</td>
+<td class="num">99.3 / 90.2 (99.3 / 86.1)</td>
+</tr>
+<tr>
+<td>click</td>
+<td>Python</td>
+<td class="num">99.6 / 92.6 (98.5 / 90.9)</td>
+<td class="num">97.7 / 88.6 (98.0 / 84.8)</td>
+<td class="num">97.7 / 88.6 (98.0 / 84.8)</td>
+</tr>
+<tr>
+<td>mux</td>
+<td>Go</td>
+<td class="num">99.2 / 92.7 (88.7 / 82.6)</td>
+<td class="num">99.0 / 69.6 (99.0 / 69.6)</td>
+<td class="num">100.0 / 96.2 (100.0 / 96.2)</td>
+</tr>
+<tr>
+<td>express</td>
+<td>JavaScript</td>
+<td class="num">98.8 / 100.0 (97.1 / 100.0)</td>
+<td class="num">96.4 / 97.8 (96.4 / 97.8)</td>
+<td class="num">96.4 / 97.8 (96.4 / 97.8)</td>
+</tr>
+<tr>
+<td><strong>Dev average</strong></td>
+<td></td>
+<td><strong>95.5 / 94.1</strong> (91.8 / 90.0)</td>
+<td><strong>98.1 / 86.6</strong> (98.2 / 84.6)</td>
+<td><strong>98.3 / 93.2</strong> (98.4 / 91.2)</td>
+</tr>
+<tr>
+<td>95% interval, dev</td>
+<td></td>
+<td class="num">88.3 to 99.4 / 91.4 to 98.1</td>
+<td></td>
+<td class="num">97.0 to 99.6 / 89.4 to 97.0</td>
+</tr>
+</tbody>
+</table></div>
+<p>Function pairs, precision / recall: codegraph 99.4 / 96.7 held-out and 95.0 / 95.5 dev; code-graph-rag 93.2 / 90.8 held-out and 81.5 / 87.3 dev with the checker off, 93.5 / 95.4 and 82.0 / 91.3 with it on. In httpx, precision covers 1,401 of codegraph's 2,017 call edges and 1,933 of code-graph-rag's 4,935; the rest are heuristic edges, property reads or calls SCIP gives no answer for. If code-graph-rag's heuristic-only sites counted (52 in httpx, 25 in requests, 99 in click, 4 in express, and with the checker off 216 in cobra and 106 in mux), its held-out recall would be about 96.9% (checker off) and 97.1% (on), and its dev recall about 90.5% and 95.2%.</p>
+<p><strong>The held-out repositories are not blind for codegraph.</strong> codegraph 1.6.4 and 1.6.6 fix six issues I filed: #2957 (from httpx, see the erratum) and #3237 before the corpus was registered on Nov 5, and four follow-ups on Nov 21, after the baseline. Any codegraph gain on httpx may partly reflect fixes aimed at that repository, so do not read the rerun's held-out rows as a blind test. The next blind run needs new held-out repositories.</p>
+<p><strong>What moved.</strong> codegraph's dev gain is mostly mux (88.7 / 82.6 to 99.2 / 92.7), most likely the Go <code>new(T)</code> fix in #3237, and its held-out gain is all httpx (inferred, not traced). code-graph-rag's recall rises on httpx, requests and click, where many sites that only a heuristic edge reached now have an exact one (inferred: heuristic-only sites fall from 119 to 52, 67 to 25 and 188 to 99). In ky, which is diagnostic and in no average, codegraph's recall falls from 76.3 to 74.3: it loses 62 <code>.extend()</code> calls that it used to link by unique name (<a href="https://github.com/colbymchenry/codegraph/issues/3572">codegraph#3572</a> covers part of that).</p>
+<h2 id="what-was-measured-in-the">What was measured in the baseline run <a class="anchor" href="#what-was-measured-in-the" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>codegraph</strong> at commit 147fe29 (package version 1.6.2), WASM extraction, default settings. The native kernel was not measured.</li>
+<li><strong>code-graph-rag 0.7.1</strong> from PyPI with treesitter-full and no settings changed, with its Go checker both off and on (see the Go checker erratum).</li>
+<li><strong>Reference:</strong> SCIP indexes from scip-python 0.6.8, scip-typescript 0.5.2 and scip-go 0.2.8.</li>
+<li><strong>Corpus</strong>, preregistered at pinned commits: held-out httpx, cobra and got; dev requests, click, mux, ky and express.</li>
+<li><strong>TypeScript is diagnostic.</strong> ky and got are shown in the full results but left out of every average, because the hand-labelled sample I use to check the reference has too few TypeScript answers in the groups that matter. I draw no conclusions from them.</li>
+<li><strong>Scoring:</strong> precision over each tool's unguessed call edges at sites where SCIP has an answer, recall over SCIP's call sites, macro averages over repositories with 95% repo-cluster bootstrap intervals. Full rules are in <a href="https://github.com/inth3shadows/graph-assay/blob/fd05dcd0006130562358833143b556791ef718ea/SPEC.md">SPEC.md, version 7.0</a>.</li>
+<li><strong>Everything ran in the pinned reproduction image,</strong> graph-assay at commit fd05dcd for the baseline builds.</li>
+</ul>
+<h2 id="where-the-weakest-numbers-come">Where the weakest numbers come from <a class="anchor" href="#where-the-weakest-numbers-come" aria-label="Link to this section">#</a></h2>
+<p>Counts below are verified. Causes are my reading of them unless I say they were confirmed. Counts marked "Nov 17" come from the SPEC 5.0 scoring and were not recounted under 7.0; the rules that changed (above) touch few of these sites.</p>
+<p><strong>codegraph</strong></p>
+<ul>
+<li><strong>requests precision (82.7%) is mostly an oracle artifact.</strong> Nov 17: 163 of its 189 non-matches are calls to a pytest fixture parameter. SCIP sees the parameter; codegraph links the fixture function it receives, which is arguably right. graph-assay's tolerant variant excludes these and gives a dev precision of 95.6%. The strict headline keeps them.</li>
+<li><strong>A Python local built through a module attribute</strong> (<code>client = httpx.AsyncClient()</code>). Nov 17: in httpx, 73 of 77 wrong links go to the sync <code>Client</code> method instead of the <code>AsyncClient</code> one, because the local gets no type and the receiver name is used as a guess. The same missing type leaves method calls unresolved: 109 sites in httpx and 263 on dev (requests 129, click 134). I filed this as codegraph#2957.</li>
+<li><strong>Go <code>new(T).Method()</code> in mux.</strong> Nov 17: 117 edges link a <code>Router</code> method instead of the <code>Route</code> method SCIP resolves, and 128 sites are missed on the same shape. Filed as codegraph#3237. cobra is not affected.</li>
+</ul>
+<p><strong>code-graph-rag</strong></p>
+<ul>
+<li><strong>Correct edges labelled heuristic.</strong> These are the largest recall loss: 119 sites in httpx and, with the checker off, 216 in cobra; 67 in requests, 188 in click, 4 in express and, with the checker off, 106 in mux. With the checker on there are none in mux and cobra. I have not analysed why the Python and JavaScript edges are labelled heuristic, so I report them apart rather than as errors.</li>
+<li><strong>Go chained-call receivers in mux.</strong> Nov 17, checker off: 232 missed sites have no edge at all, in shapes like <code>new(Route).Path(...)</code> and <code>router.PathPrefix("/test").Subrouter()</code>. This is code-graph-rag#2893. With the Go checker on, all 232 are found, and the fixture for #2893 (<code>g1-go-new-receiver</code>) replays as FIXED instead of CHANGED.</li>
+<li><strong>No edge on some Python method calls in httpx,</strong> 50 sites on Nov 17, for example <code>await response.aread()</code>. Not yet minimized.</li>
+<li><strong>Function-pair precision in click (67.5%).</strong> Two causes are minimized as fixtures: a call inside a nested function is also recorded on the enclosing function (#2688), and a function passed as a value is recorded as a call (#2689).</li>
+</ul>
+<p><strong>Since the baseline run.</strong> Both codegraph issues named above were fixed in codegraph 1.6.4 (#2957 and #3237). Four related issues I filed later were fixed in 1.6.6 (#3443, #3445, #3446 and #3448). The baseline numbers include none of these fixes; the rerun does.</p>
+<h2 id="caveats">Caveats <a class="anchor" href="#caveats" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>code-graph-rag's Go scores depend on the Go toolchain,</strong> and with its checker on they are not independent of the reference (see the Go checker erratum).</li>
+<li><strong>Two held-out repositories.</strong> That is a small sample. Read the per-repository rows before the averages.</li>
+<li><strong>Two scorer rules were prompted by earlier held-out runs.</strong> Both fix the oracle side, not either tool: names scip-python resolves wrongly through <code>from ._x import *</code> re-exports are set aside (graph-assay#54), and Go struct literals are out of scope (graph-assay#56). The first held-out results are kept on record.</li>
+<li><strong>The scoring rules changed twice since Nov 17</strong> (SPEC 5.0 to 7.0, above). Each change applies to every tool the same way, and both runs are scored under the same version.</li>
+<li><strong>codegraph 1.6.3</strong> changes nothing under <code>src/</code> relative to the measured commit, so it should behave the same. I checked the commit list but did not re-run on it.</li>
+<li><strong>code-graph-rag's heuristic edges can vary between runs</strong> of the same build. That can move a site in or out of the heuristic-only group. On an earlier build scores moved by about 0.1 point; on 0.7.180 three dev runs were identical.</li>
+<li><strong>The fixture sets favour other tools.</strong> graph-assay also replays minimal cases drawn from bugs I found. They show which known cases a build still has, not overall quality.</li>
+</ul>
+<h2 id="disclosure-and-the-maintainers">Disclosure and the maintainers <a class="anchor" href="#disclosure-and-the-maintainers" aria-label="Link to this section">#</a></h2>
+<p>I contribute to codegraph: I have filed issues and sent PRs there, and I have filed issues on code-graph-rag. I run graph-assay because I want these tools to be accurate, and a benchmark of each tool helps everyone who needs to know their agents are working from a correct code graph. I will be adding more tools.</p>
+<p>Two other benchmarks score code-graph tools against compiler-grade references, repowise-bench and PipesHub's codegraph benchmarks. Both are run by vendors whose own tool is in the comparison. graph-assay preregisters its corpus, pins every build and publishes the command to reproduce each run, so anyone can check the numbers, including the codegraph ones.</p>
+<p>repowise-bench reports codegraph 1.5.0 (measured in August) at 0.929 precision and 0.763 recall on cobra, far below the cobra row here. I ran its own scoring code on the codegraph 1.6.7 index from this rerun, against its Go reference built on graph-assay's cobra commit: 0.999 precision and 0.751 recall. The precision gap closes because 1.6.7 is a newer build; the recall gap is a difference in what counts as a call. Of the 511 edges its reference has and codegraph lacks, 442 go to unnamed function literals, which codegraph makes no nodes for, and 68 exist only through interface or function-value dispatch, which its reference fans out to every possible target. The one left over is a call graph-assay also counts as missed.</p>
+<p>Results were shared with both maintainers on Nov 17, ahead of publication, and I sent code-graph-rag's maintainer the Go checker correction on Dec 2. Responses will be added here. Since Nov 17, codegraph has shipped fixes for both issues named in that notice (1.6.4), with follow-up fixes in 1.6.6; the rerun above measures them.</p>
+<h2 id="reproduce">Reproduce <a class="anchor" href="#reproduce" aria-label="Link to this section">#</a></h2>
+<p>The full tables, per-site and per-pair results, fixture verdicts and conformance logs are in the graph-assay release for this run, <a href="https://github.com/inth3shadows/graph-assay/releases/tag/results-2026-12">results-2026-12</a>. To reproduce the baseline builds under SPEC 7.0:</p>
+<pre><code>git clone https://github.com/inth3shadows/graph-assay &amp;&amp; cd graph-assay
+git checkout fd05dcd0006130562358833143b556791ef718ea
+docker build --platform linux/amd64 -t graph-assay-repro .
+mkdir -p out-dev out-heldout
+docker run --rm --security-opt seccomp=unconfined -v &quot;$PWD/out-dev:/results&quot; graph-assay-repro --split dev
+docker run --rm --security-opt seccomp=unconfined -v &quot;$PWD/out-heldout:/results&quot; graph-assay-repro --split heldout --publish
+</code></pre>
+<p>That runs code-graph-rag with its Go checker on. Adding <code>-e CGQA_CGR_GO_FRONTEND=treesitter</code> to <code>docker run</code> turns it off. For the rerun builds, check out the tag <code>results-2026-12</code> instead (<a href="https://github.com/inth3shadows/graph-assay/releases/tag/results-2026-12">release</a>) and run the same commands.</p>
+<p><strong>Corrections</strong> will be logged and dated in the <a href="https://github.com/inth3shadows/graph-assay">graph-assay repository</a>. <strong>New releases:</strong> I'll re-score new releases of either tool. If you maintain one and want a run, open an issue.</p>
+<h2 id="the-takeaway">The takeaway <a class="anchor" href="#the-takeaway" aria-label="Link to this section">#</a></h2>
+<p>On the edges that can be checked, both tools are right more than 98% of the time on average on the held-out repositories in the rerun, and for both, calls they miss cost more than edges they get wrong. Both improved since Nov 17: codegraph mainly where fixes targeted known cases (Go <code>new(T)</code> on dev, httpx on held-out), code-graph-rag in recall. With code-graph-rag's Go checker on, its held-out recall (95.4%) is about the same as codegraph's (95.2%), but half of that average comes from cobra, where it shares a type checker with the reference; with the checker off it is 90.4%. Two held-out repositories, one of them not fresh for codegraph, are too few to rank the tools. The next run needs new repositories.</p>
+<h2 id="corrections">Corrections <a class="anchor" href="#corrections" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Dec 1, 2026, before publication:</strong> two errata above (the held-out repositories were not all unseen; code-graph-rag's Go type checker was off).</li>
+<li><strong>Dec 3, 2026, before publication:</strong> every result re-scored under SPEC 7.0, which also replaced a hand recount of Python overload calls in an earlier draft.</li>
+</ul>
+<p>Later corrections will be listed here with their date.</p>
+    </article>
+
+    <p class="closing-line">
+      Questions or corrections: <a href="mailto:hi@ericminish.com">hi@ericminish.com</a> · <a href="/writing/">All writing</a>
+    </p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-row">
+      <p>Eric Minish · Michigan, USA</p>
+      <div class="footer-links">
+        <a href="/writing/">Writing</a>
+        <a href="/portfolio/">Portfolio</a>
+        <a href="/contact/">Contact</a>
+        <a href="/writing/feed.xml">Feed</a>
+        <a href="https://github.com/inth3shadows">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
