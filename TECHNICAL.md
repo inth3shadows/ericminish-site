@@ -47,7 +47,7 @@ rather than writing new CSS.
 | `contact/index.html` | Email and outbound links. |
 | `resume/index.html` | Resume page; links the content-addressed PDF below. |
 | `resume/eric-minish-resume-<hash>.pdf` | Published by `tools/make-resume-pdf.py --from <pdf>` (reviewed PDF) or `--legacy` (frozen built-in PDF); filename hash changes with the bytes. |
-| `tools/bump-cachebust.py` | Rewrites the `?v=` cache-bust query on every page from `assets/site.css`'s hash. |
+| `tools/bump-cachebust.py` | Rewrites the `?v=` cache-bust query on every page for `site.css`, `mark.svg`, `favicon.svg` and `og.png`, each from its own hash. |
 | `tools/make-resume-pdf.py` | Requires exactly one mode: `--from <pdf>` publishes a supplied PDF after checking its `%PDF-` signature; `--legacy` generates the frozen built-in résumé with unchanged bytes. Paths are anchored to the repo root. Writes the new content-addressed PDF, rewrites its link in `resume/index.html`, then deletes stale résumé PDFs. A missing link fails without deleting files. |
 | `tools/gen-gitstrip.py` | Rewrites the home page's commit strip between its `auto:` markers from `gh api graphql`. Bars count public repos; private work shows only as one total. Refuses to write if a private repo name would appear. |
 | `tools/gen-now.py` | `--write` fills each Now-page card's `auto:start now-KEY` block: last change date, my pull requests merged in the last 30 days (codegraph counts upstream only), and a link to them for public repos. Run by the deploy; on an API error the committed facts ship. `--check`: staleness check for the Now page. Each card has `data-card` and `data-as-of`; `CARDS` in the script maps cards to GitHub repos. Warns on age (45 days, day job 90), more than 10 PRs merged since a card's date, 60 days without activity, or a repo with 8+ merged PRs in 30 days and no card, or a public non-fork repo with 8+ merged PRs in 30 days that no page under `portfolio/` names (`PORTFOLIO_MIN`, `IGNORE_PORTFOLIO`). `--issue` keeps one issue, "Now page needs an update", in step; it never shows private repo names without a card or private PR titles. Warn-only; API errors skip. Tests: `python3 -m unittest tools/test_gen_now.py`. |
@@ -75,9 +75,10 @@ The served pages have no runtime environment variables or config files.
 Deployment settings are supplied privately to the workstation job. Two values
 that affect the served pages are inline in the HTML:
 
-- **Stylesheet cache-bust** — the `?v=` query on the `assets/site.css` link,
-  derived from the stylesheet's own hash. Run `python tools/bump-cachebust.py`
-  after any CSS change and before deploying.
+- **Asset cache-bust** — the `?v=` query on the links to `assets/site.css`,
+  `mark.svg`, `favicon.svg` and `og.png`, each derived from that file's own
+  hash. Run `python tools/bump-cachebust.py` after changing any of them and
+  before deploying.
 - **Contact address** — `hi@ericminish.com`, repeated in every page footer and
   closing line.
 
@@ -133,9 +134,11 @@ which needs the GitHub API, on every pull request.
   saves it as `Eric-Minish-Resume.pdf` via the
   `download` attribute. Cloudflare served a stale copy once before this.
 - **The cache-bust is derived, not typed.** `tools/bump-cachebust.py` hashes
-  `assets/site.css` and rewrites the `?v=` query on every page. It must be run
-  before a deploy — nothing runs it automatically, and shipping a stylesheet
-  change behind a stale query served three rounds of CSS work to nobody.
+  `assets/site.css`, `mark.svg`, `favicon.svg` and `og.png` and rewrites each
+  one's `?v=` query on every page. It must be run before a deploy — nothing
+  runs it automatically. Shipping a stylesheet change behind a stale query
+  served three rounds of CSS work to nobody, and on 2026-12-05 Cloudflare kept
+  serving the old header mark for up to four hours because it had no query.
 - **Header, nav, and footer are duplicated in every file.** A nav change is a
   mechanical edit across all pages. `tools/check-pages.py` (CI) fails when
   one page's nav differs from the rest; footers vary by page on purpose and
