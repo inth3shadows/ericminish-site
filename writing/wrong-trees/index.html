@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grammars that parse and still build the wrong tree | Eric Minish</title>
+  <meta name="description" content="A file can parse without an error and still come out as the wrong tree. I compared four tree-sitter grammars node by node with each language's own parser. TypeScript's upstream grammar disagreed with tsc on 30,415 nodes; my fork now disagrees on none.">
+  <link rel="stylesheet" href="/assets/site.css?v=04eeea9d">
+  <link rel="canonical" href="https://www.ericminish.com/writing/wrong-trees/">
+  <link rel="alternate" type="application/atom+xml" title="Eric Minish — Writing" href="/writing/feed.xml">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Eric Minish">
+  <meta property="og:title" content="Grammars that parse and still build the wrong tree">
+  <meta property="og:description" content="Four tree-sitter grammars compared node by node with each language's own parser: TypeScript, Python, JavaScript and Ruby.">
+  <meta property="og:url" content="https://www.ericminish.com/writing/wrong-trees/">
+  <meta property="og:image" content="https://www.ericminish.com/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="article:published_time" content="2026-12-03">
+  <meta property="article:modified_time" content="2026-12-03">
+  <meta property="article:author" content="Eric Minish">
+  <meta property="article:tag" content="Parsing">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Grammars that parse and still build the wrong tree">
+  <meta name="twitter:description" content="Four tree-sitter grammars compared node by node with each language's own parser: TypeScript, Python, JavaScript and Ruby.">
+  <meta name="twitter:image" content="https://www.ericminish.com/assets/og.png">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BlogPosting","headline":"Grammars that parse and still build the wrong tree","datePublished":"2026-12-03","dateModified":"2026-12-03","author":{"@type":"Person","name":"Eric Minish","url":"https://www.ericminish.com/about/"},"mainEntityOfPage":"https://www.ericminish.com/writing/wrong-trees/","image":"https://www.ericminish.com/assets/og.png"}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-row">
+      <a class="brand" href="/">
+        <span class="brand-mark"><img src="/assets/mark.svg" alt=""></span>
+        <span class="brand-copy">
+          <strong>Eric Minish</strong>
+          <span>Personal site</span>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="/">Home</a>
+        <a href="/portfolio/">Portfolio</a>
+        <a href="/writing/" aria-current="page">Writing</a>
+        <a href="/homelab/">Homelab</a>
+        <a href="/status/">Now</a>
+        <a href="/about/">About</a>
+        <a href="/resume/">Resume</a>
+        <a href="/contact/">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="post-shell" id="main">
+    <article class="post">
+      <header class="post-header">
+        <h1>Grammars that parse and still build the wrong tree</h1>
+        <p class="post-dek">Code tools check whether a grammar parses a file. I checked whether it builds the same
+          tree as the language&rsquo;s own parser, node by node, for TypeScript, Python, JavaScript and Ruby.</p>
+        <p class="post-meta">
+          <span>By <a href="/about/">Eric Minish</a></span>
+          <span>Published <time datetime="2026-12-03">3 December 2026</time></span>
+          <!-- auto:start readtime --><span>7 min read</span><!-- auto:end readtime -->
+        </p>
+      </header>
+
+      <div class="summary">
+        <p><b>Result.</b> On 14,533 TypeScript files, the upstream tree-sitter grammar (v0.23.2) builds 17,344
+          expression and type nodes that the TypeScript compiler does not build, and misses 13,071 that it does.
+          My fork of the grammar now builds the same nodes as the compiler on all of them, and on a second set of
+          9,632 files. The other three grammars are much closer to their reference parsers: Ruby&rsquo;s disagrees on
+          46 nodes out of 2.26 million, though its grammar file has not changed in two years.</p>
+        <p><b>Data.</b> Pinned commits of Effect, Zod, Excalidraw and VS Code (TypeScript); Angular, NestJS, Vue and
+          TanStack Query (the second TypeScript set); CPython&rsquo;s library, Django and pydantic (Python); Node,
+          webpack, three.js and test262 (JavaScript); Ruby&rsquo;s library, Rails and Discourse (Ruby). Measured
+          3 December 2026. Only expressions and types are compared.</p>
+      </div>
+
+      <nav class="toc" aria-label="Contents">
+        <p>Contents</p>
+        <ol>
+          <li><a href="#problem">A tree with no error in it</a></li>
+          <li><a href="#check">The check</a></li>
+          <li><a href="#typescript">TypeScript</a></li>
+          <li><a href="#others">Python, JavaScript and Ruby</a></li>
+          <li><a href="#limits">Method and limits</a></li>
+          <li><a href="#reproduce">Reproducing it</a></li>
+          <li><a href="#corrections">Corrections</a></li>
+        </ol>
+      </nav>
+
+      <h2 id="problem">A tree with no error in it <a class="anchor" href="#problem" aria-label="Link to this section">#</a></h2>
+      <p>Tree-sitter is a parser generator that editors, code search and code-indexing tools use to read source
+        code. Each language has a grammar, and the grammar turns a file into a tree of nodes: this is a call, that is
+        a binary expression, this is its left side. When a grammar cannot make sense of some text it puts an ERROR
+        node in the tree, and tools test for that.</p>
+      <p>That test misses a second kind of mistake. Upstream&rsquo;s TypeScript grammar reads <code>a + b!</code>
+        as <code>(a + b)!</code>, where the compiler reads <code>a + (b!)</code>. It reads <code>await x as T</code>
+        as <code>await (x as T)</code>, where the compiler reads <code>(await x) as T</code>. Neither tree has an
+        ERROR in it. A tool that asks which expression the <code>!</code> applies to gets the wrong answer, and
+        nothing reports it.</p>
+      <p>I ran into this through <a href="/portfolio/codegraph/">codegraph</a>, which builds a code index from
+        tree-sitter parses. When a TypeScript file failed to parse, its symbols dropped out of the index without a
+        message. Fixing those failures showed that the files that did parse had wrong trees too, and nothing was
+        counting those.</p>
+
+      <h2 id="check">The check <a class="anchor" href="#check" aria-label="Link to this section">#</a></h2>
+      <p>Each language already has a parser that is right by definition: the TypeScript compiler (tsc) for
+        TypeScript, CPython&rsquo;s <code>ast</code> module for Python, and Prism, the parser Ruby itself has used
+        since 3.4. For JavaScript I used tsc reading files as JavaScript. The check parses every file with both
+        the grammar and that reference parser, and compares the two trees.</p>
+      <p>A node is compared as a pair: a category that both parsers have, such as call, member access or binary
+        expression, and its exact span in the file. A node the grammar builds that the reference parser does not is
+        <b>wrong</b>. A node the reference parser builds that the grammar does not is <b>missed</b>. One misread
+        expression usually counts once in each, as in the <code>a + b!</code> example: the grammar builds
+        <code>a + b</code>, which the compiler does not have, and misses <code>a + (b!)</code>, which it does.</p>
+      <p>Some differences are a matter of how each parser writes the same code down, and the grammar cannot change
+        them. Python&rsquo;s <code>ast</code> has no node for parentheses, and Prism treats <code>a + b</code> as a
+        method call named <code>+</code>. Each of these is mapped or left out on both sides, and each one is listed
+        with the harness, so a reader can see what the numbers leave out. Only files the reference parser accepts
+        are counted.</p>
+
+      <h2 id="typescript">TypeScript <a class="anchor" href="#typescript" aria-label="Link to this section">#</a></h2>
+      <p>The TypeScript grammar is where I started, and the one I now maintain. My fork began from another
+        developer&rsquo;s fork, which had already fixed some of upstream&rsquo;s parse failures, and every change since
+        has been measured against tsc over pinned sets of files.</p>
+      <div class="table-scroll">
+        <table>
+          <tr><th>Build</th><th>Files</th><th class="num">Wrong</th><th class="num">Missed</th><th class="num">Files with an ERROR</th></tr>
+          <tr><td>Upstream v0.23.2, first set</td><td>14,533</td><td class="num">17,344</td><td class="num">13,071</td><td class="num">231</td></tr>
+          <tr><td>My fork, first set</td><td>14,533</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+          <tr><td>Upstream v0.23.2, second set</td><td>9,632</td><td class="num">1,046</td><td class="num">948</td><td class="num">74</td></tr>
+          <tr><td>My fork, second set</td><td>9,632</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+        </table>
+      </div>
+      <p>The first set holds 6,219,008 tsc nodes, and upstream reproduces 99.8% of them. The remaining 0.2% was
+        most of the work. Fixing <code>await x as T</code> and the precedence of <code>as</code> and
+        <code>satisfies</code> removed 484 wrong nodes, and fixing <code>a + b!</code> removed another 1,535. The
+        largest single fix, 2,586 wrong nodes, was a prefix operator before a generic call such as
+        <code>!f&lt;T&gt;(x)</code>. Every fix is listed with its before and after numbers in the
+        fork&rsquo;s <a href="https://github.com/inth3shadows/tree-sitter-typescript/blob/18a1fa3148c802fb205c18fbeafaeee41940dfec/docs/accuracy.md">accuracy
+        record</a>. The second set was added later and found two more bugs, both fixed since.</p>
+      <p>The fork is published as <code>tree-sitter-typescript-next</code> on npm and crates.io. On 15 November,
+        <a href="https://codeberg.org/mergiraf/mergiraf/pulls/863">mergiraf</a>, a merge tool that resolves Git
+        conflicts by matching syntax trees, switched its TypeScript parser to it. For a merge tool a parse failure
+        is costly: mergiraf gives up on the file and falls back to a line-based merge.</p>
+
+      <h2 id="others">Python, JavaScript and Ruby <a class="anchor" href="#others" aria-label="Link to this section">#</a></h2>
+      <p>To see whether TypeScript was unusual, I wrote the same check for three more grammars, against their own
+        reference parsers, and ran it on their current upstream releases.</p>
+      <div class="table-scroll">
+        <table>
+          <tr><th>Grammar</th><th>Reference parser</th><th class="num">Files</th><th class="num">Nodes compared</th><th class="num">Wrong</th><th class="num">Missed</th><th class="num">Files with an ERROR</th></tr>
+          <tr><td>Python v0.25.0</td><td>CPython 3.14 <code>ast</code></td><td class="num">4,911</td><td class="num">1,447,989</td><td class="num">111</td><td class="num">154</td><td class="num">4</td></tr>
+          <tr><td>JavaScript v0.25.0</td><td>tsc 5.9.3, as JavaScript</td><td class="num">50,324</td><td class="num">1,506,410</td><td class="num">475</td><td class="num">153</td><td class="num">230</td></tr>
+          <tr><td>Ruby v0.23.1</td><td>Prism 2.1.0, as Ruby 4.0</td><td class="num">17,381</td><td class="num">2,256,767</td><td class="num">14</td><td class="num">32</td><td class="num">3</td></tr>
+        </table>
+      </div>
+      <p><b>Python.</b> The largest group of mistakes comes from one rule: a splat (<code>*</code>) binds tighter
+        than the call or subscript after it, so <code>{*range(4)}</code> is read as <code>(*range)(4)</code>. A
+        community group, grammar-orchard, maintains forks of several tree-sitter grammars, Python among them.
+        Their latest Python release (0.6.2) is at 92 wrong and 92 missed. A change I wrote for the splat rule
+        brings that to 23 and 23 without making any category worse. It is on a branch of my
+        own copy of their repository and has not been merged.</p>
+      <p><b>JavaScript.</b> On ordinary code the grammar matches tsc exactly: Node, webpack and three.js, 1,632
+        files, have no wrong or missed node and no ERROR. All of the mismatches are in test262, the conformance
+        suite for the language standard, which is written to cover corner cases. The largest group is
+        <code>for await (let [x] of y)</code>, where <code>let[x]</code> is read as indexing a variable named
+        <code>let</code>.</p>
+      <p><b>Ruby.</b> The grammar file has not changed since November 2024, and the repository has 28 open issues
+        and 20 open pull requests,
+        so I expected a long list. There are four bug classes. A one-line pattern match inside a block,
+        <code>assert_pattern { r =&gt; { foo: 1 } }</code>, is read as a hash argument. <code>return +x</code> is read
+        as an addition. A one-line method whose body is a call without parentheses,
+        <code>def index = raise "x"</code>, fails to parse, an issue open since 2023, and in two of the three
+        affected files the error covers the whole file. And <code>+ 1.second</code> is read as
+        <code>(+ 1).second</code>. A grammar nobody has changed in two years can still be accurate, and the way to
+        know is to measure it.</p>
+
+      <h2 id="limits">Method and limits <a class="anchor" href="#limits" aria-label="Link to this section">#</a></h2>
+      <p>The corpora are pinned to commits, the grammars are built from their committed parser sources, and from
+        v0.1.0 on each result file records the commit of every grammar it measured. The limits, largest first:</p>
+      <ol>
+        <li><b>Only expressions and types are compared.</b> Statements, declarations, strings and patterns are left
+          out, so a grammar can be wrong there without the numbers moving.</li>
+        <li><b>The reference parser is only as good as its version.</b> Each result names the version it used. tsc
+          is lenient as a JavaScript parser and accepts a few constructs the standard forbids; test262&rsquo;s tests
+          that must fail to parse are skipped for that reason.</li>
+        <li><b>The mappings are judgment calls.</b> Each place where two parsers write the same code differently is a
+          rule in the harness, and a wrong rule would hide or invent mismatches. Every rule is listed, with a test.</li>
+        <li><b>The corpora are a choice.</b> They are large, well-known codebases, plus test262 for JavaScript. Code
+          that uses rarer syntax can hit bugs these files do not have.</li>
+        <li><b>Nodes are compared as sets.</b> Two nodes of one category with the same span count once.</li>
+      </ol>
+
+      <h2 id="reproduce">Reproducing it <a class="anchor" href="#reproduce" aria-label="Link to this section">#</a></h2>
+      <p>The Python, JavaScript and Ruby check is
+        <a href="https://github.com/inth3shadows/grammar-accuracy/tree/3606148e62af8fcfaf09ff86ff77e4833d79760a">grammar-accuracy
+        v0.1.0</a>. Its README lists the pinned grammars and corpora, every mapping rule and every bug class above
+        with a one-line example. The TypeScript check lives in the
+        <a href="https://github.com/inth3shadows/tree-sitter-typescript/tree/18a1fa3148c802fb205c18fbeafaeee41940dfec">fork</a>
+        itself. Its CI parses both TypeScript sets on every grammar change and fails on any new file with an
+        ERROR; the node-by-node comparison is run by hand for each fix.</p>
+
+      <h2 id="corrections">Corrections <a class="anchor" href="#corrections" aria-label="Link to this section">#</a></h2>
+      <p class="corrections">None yet. Corrections will be listed here with their date.</p>
+    </article>
+
+    <p class="closing-line">
+      Questions or corrections: <a href="mailto:hi@ericminish.com">hi@ericminish.com</a> · <a href="/writing/">All writing</a>
+    </p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-row">
+      <p>Eric Minish · Michigan, USA</p>
+      <div class="footer-links">
+        <a href="/writing/">Writing</a>
+        <a href="/portfolio/">Portfolio</a>
+        <a href="/contact/">Contact</a>
+        <a href="/writing/feed.xml">Feed</a>
+        <a href="https://github.com/inth3shadows">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
