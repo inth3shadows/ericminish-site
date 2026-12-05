@@ -55,7 +55,7 @@
         </p>
       </div>
       <aside class="note">
-        <p><strong>What it is</strong>: a public fork with fixes for wrong call edges, graph-assay (the test tooling, public since 12 November), a TypeScript grammar fork checked against the compiler, and codeshot, a diagram tool built on the graph.</p>
+        <p><strong>What it is</strong>: a public fork with fixes for wrong call edges, graph-assay (the test tooling, public since 12 November), and codeshot, a diagram tool built on the graph.</p>
         <p><strong>Status</strong>: Issues filed starting 26 June 2026. Counts from the GitHub API on 27 November 2026.</p>
       </aside>
     </section>
@@ -167,21 +167,6 @@
     </section>
 
     <section class="section">
-      <div class="section-head"><div><h2>A TypeScript grammar checked against the compiler</h2></div></div>
-      <div class="prose">
-        <p>
-          codegraph builds its graph from tree-sitter parses. When a TypeScript file fails to parse, its symbols and calls drop out of the index with no error shown. The upstream TypeScript grammar has had no commit since 30 January 2025 and no release since v0.23.2 in November 2024, and 63 of its issues and pull requests are open. I keep a public fork, built on an earlier community fork with its authors&rsquo; commits kept.
-        </p>
-        <p>
-          Its CI checks it against tsc, the TypeScript compiler. About 14,500 files from four pinned projects (Effect, Zod, Excalidraw and VS Code) parse in tsc with no errors, and any of them the grammar marks as an error fails the build. A second check, added on 17 November, compares the grammar&rsquo;s syntax tree with tsc&rsquo;s node by node. It catches trees that are wrong without containing an error, such as <code>a + b!</code> read as <code>(a + b)!</code>.
-        </p>
-        <p>
-          On those files, out of 6.2 million nodes in tsc&rsquo;s trees, upstream v0.23.2 builds 17,404 nodes that disagree with tsc and misses 12,978. The fork builds 351 and misses 89. Seven bugs reported on the upstream tracker are fixed in the fork, among them #369, #373, #377 and #378. An eighth, a parser hang caused by the tree-sitter runtime, is caught by a time limit. The fork has 55 merged pull requests from 6 to 17 November. It is published on crates.io as tree-sitter-typescript-next. My codegraph fork builds from it, and upstream codegraph has not adopted it.
-        </p>
-      </div>
-    </section>
-
-    <section class="section">
       <div class="section-head"><div><h2>Fixes that were stopped or parked</h2></div></div>
       <ol class="beats">
         <li><b>An aliased-import fix contradicted upstream policy.</b> An import of a name the module lacks, such as <code>from .s import ARMS as LEAK</code>, bound to any project symbol named like the alias. My fix failed two upstream tests that encode the opposite behaviour on purpose, so I dropped it and drafted an issue instead.</li>
@@ -224,7 +209,6 @@
         <a class="button" href="https://github.com/colbymchenry/codegraph/issues?q=author%3Ainth3shadows">My upstream issues</a>
         <a class="button" href="https://github.com/inth3shadows/codegraph">The fork on GitHub</a>
         <a class="button" href="https://github.com/inth3shadows/graph-assay">graph-assay on GitHub</a>
-        <a class="button" href="https://github.com/inth3shadows/tree-sitter-typescript">The grammar fork</a>
         <a class="button" href="https://github.com/inth3shadows/codeshot">codeshot on GitHub</a>
       </div>
     </section>

@@ -18,7 +18,7 @@ def build_pdf():
     def add(kind,text=''): LINES.append((kind,text))
     add('name','ERIC MINISH')
     add('tag','AI infrastructure & backend engineering, embedded in operations. I build checks that find problems in systems before people notice them.')
-    add('meta','hi@ericminish.com  |  ericminish.com  |  github.com/inth3shadows  |  linkedin.com/in/ericminish  |  Central Lake, Michigan')
+    add('meta','hi@ericminish.com  |  ericminish.com  |  github.com/inth3shadows  |  linkedin.com/in/ericminish  |  Michigan, USA (Remote)')
     add('gap')
     add('h','SUMMARY')
     add('p','I work in Python, Go and SQL. I build MCP servers, retrieval systems, evaluation harnesses, ingestion pipelines, and the cloud services they run on. I built, deployed and maintain most of it myself.')
