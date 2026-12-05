@@ -5,14 +5,16 @@ and check every internal link and #anchor on the site.
 Each post is writing/<slug>/index.html. Its metadata comes from tags it already
 has: og:title, meta description, article:published_time, article:modified_time.
 Reading time is computed from the text of its <article> and written into the
-post between <!-- auto:start readtime --> markers.
+post between <!-- auto:start readtime --> markers. Article structured data
+(schema.org BlogPosting, JSON-LD) is written between <!-- auto:start ldjson -->
+markers in the post's <head>.
 
 Usage:
   python tools/gen-writing.py          write the index, feed, sitemap and reading times
   python tools/gen-writing.py --check  change nothing; exit 1 if anything is stale
                                        or any internal link or anchor is broken
 """
-import html, math, pathlib, re, sys
+import html, json, math, pathlib, re, sys
 from html.parser import HTMLParser
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -96,11 +98,23 @@ def human(date):
     return f"{int(d)} {months[int(m) - 1]} {y}"
 
 
+def ldjson(p):
+    """schema.org BlogPosting for one post, as a JSON-LD <script> safe to inline."""
+    data = {"@context": "https://schema.org", "@type": "BlogPosting",
+            "headline": p["title"], "description": p["summary"],
+            "datePublished": p["published"][:10], "dateModified": p["modified"][:10],
+            "url": p["url"], "mainEntityOfPage": p["url"],
+            "author": {"@type": "Person", "name": "Eric Minish", "url": f"{SITE}/"}}
+    body = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    return f'\n  <script type="application/ld+json">{body}</script>\n  '
+
+
 def build(ps):
     """Return {path: new_text} for every generated file."""
     out = {}
     for p in ps:
-        out[p["page"]] = replace_block(p["text"], "readtime", f'<span>{p["minutes"]} min read</span>', p["page"])
+        text = replace_block(p["text"], "readtime", f'<span>{p["minutes"]} min read</span>', p["page"])
+        out[p["page"]] = replace_block(text, "ldjson", ldjson(p), p["page"])
 
     items = "\n".join(
         f'        <li>\n          <p class="post-meta"><time datetime="{p["published"]}">{human(p["published"])}</time>'

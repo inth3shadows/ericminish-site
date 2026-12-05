@@ -114,7 +114,7 @@
    },
    {
     "file": "assets/og.svg",
-    "pattern": "fill=\"#ffd38a\">([\\d,]+)%</text>"
+    "pattern": "fill=\"#8a5300\">([\\d,]+)%</text>"
    }
   ]
  },
