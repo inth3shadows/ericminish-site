@@ -72,9 +72,7 @@ body {
   color: var(--text);
   font-family: var(--sans);
   line-height: 1.65;
-  background:
-    radial-gradient(circle at top, rgba(44, 70, 110, 0.28), transparent 34%),
-    linear-gradient(180deg, #0b0f14 0%, #0d1219 55%, #0a0d12 100%);
+  background: var(--bg);
 }
 
 a {
@@ -153,7 +151,6 @@ figure {
   font-weight: 600;
 }
 
-.brand-copy span,
 .eyebrow,
 .small-cap,
 .ledger-key,
@@ -169,7 +166,6 @@ figure {
   font-size: var(--t-fine);
 }
 
-.brand-copy span,
 .small-cap,
 .fine {
   color: var(--muted);
@@ -203,6 +199,8 @@ main {
   gap: 24px;
   align-items: start;
 }
+
+.hero-home { grid-template-columns: minmax(0, 1fr); }
 
 .eyebrow {
   margin: 0 0 12px;
