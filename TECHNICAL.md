@@ -14,7 +14,7 @@ repo (git)
 ```
 
 Every page is a complete HTML document that repeats the same header, nav, and
-footer markup inline. The site has 29 HTML pages. A nav change requires an
+footer markup inline. The site has 28 HTML pages. A nav change requires an
 edit across every page; `tools/check-pages.py` fails if one page's nav differs. Python helpers generate the writing index, Atom feed,
 sitemap entries, reading times, charts and contribution strip before deployment;
 visitors receive static HTML and CSS.
