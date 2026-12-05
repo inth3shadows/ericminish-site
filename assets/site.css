@@ -43,20 +43,70 @@
   --t-h3: 1.25rem;
   --t-h2: 1.55rem;
 
-  --bg: #0b0f14;
-  --bg-elevated: rgba(18, 24, 33, 0.94);
-  --bg-soft: rgba(25, 32, 43, 0.82);
-  --line: rgba(152, 178, 214, 0.18);
-  --line-strong: rgba(152, 178, 214, 0.3);
-  --text: #e9eef5;
-  --muted: #9aa7b8;
-  --accent: #18e699;
-  --accent-soft: rgba(24, 230, 153, 0.12);
-  --signal: #18e699;
-  --warn: #ffd38a;
+  /* colour — light by default; the dark set below follows the device setting.
+     Every text pair is at least 5.2:1 (WCAG 2). ui-registry's terminal theme
+     no longer copies these values (issue #32). */
+  color-scheme: light dark;
+  --bg: #faf9f6;
+  --bg-elevated: #ffffff;
+  --bg-soft: #f2f0eb;
+  --line: rgba(29, 31, 34, 0.12);
+  --line-strong: rgba(29, 31, 34, 0.24);
+  --text: #1d1f22;
+  --muted: #5c6066;
+  --lede: #2b2e33;
+  --accent: #1b6b4c;
+  --accent-hover: #0f4d36;
+  --accent-soft: rgba(27, 107, 76, 0.1);
+  --accent-soft-strong: rgba(27, 107, 76, 0.16);
+  --signal: #1b6b4c;
+  --warn: #8a5300;
+  --bad: #a8432f;
   --max: 1040px;
   --sans: 'Newsreader', Georgia, serif;            /* argued */
   --mono: 'Azeret Mono', ui-monospace, monospace; /* measured */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #151617;
+    --bg-elevated: #1c1e20;
+    --bg-soft: #222427;
+    --line: rgba(230, 228, 223, 0.12);
+    --line-strong: rgba(230, 228, 223, 0.22);
+    --text: #e6e4df;
+    --muted: #a3a19b;
+    --lede: #d4d2cc;
+    --accent: #7cc7a6;
+    --accent-hover: #a3dcc3;
+    --accent-soft: rgba(124, 199, 166, 0.12);
+    --accent-soft-strong: rgba(124, 199, 166, 0.18);
+    --signal: #7cc7a6;
+    --warn: #e3bb73;
+    --bad: #e08a74;
+  }
+}
+
+/* The terminal mock-up, code windows and repository trees stay dark in both themes. */
+.aui,
+.code-window,
+.tree {
+  color-scheme: dark;
+  --bg: #0f1113;
+  --bg-elevated: #0f1113;
+  --bg-soft: #222427;
+  --line: rgba(230, 228, 223, 0.12);
+  --line-strong: rgba(230, 228, 223, 0.22);
+  --text: #e6e4df;
+  --muted: #a3a19b;
+  --lede: #d4d2cc;
+  --accent: #7cc7a6;
+  --accent-hover: #a3dcc3;
+  --accent-soft: rgba(124, 199, 166, 0.12);
+  --accent-soft-strong: rgba(124, 199, 166, 0.18);
+  --signal: #7cc7a6;
+  --warn: #e3bb73;
+  --bad: #e08a74;
 }
 
 * {
@@ -81,7 +131,7 @@ a {
 }
 
 a:hover {
-  color: #6effd1;
+  color: var(--accent-hover);
 }
 
 code {
@@ -107,8 +157,7 @@ figure {
   top: 0;
   z-index: 20;
   border-bottom: 1px solid var(--line);
-  background: rgba(11, 15, 20, 0.88);
-  backdrop-filter: blur(14px);
+  background: var(--bg);
 }
 
 .header-row {
@@ -133,7 +182,7 @@ figure {
   place-items: center;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(23, 30, 41, 0.92), rgba(13, 18, 25, 0.96));
+  background: var(--bg-elevated);
 }
 
 .brand-mark img {
@@ -233,7 +282,7 @@ h3 {
   margin: 0 0 16px;
   max-width: 46rem;
   font-size: var(--t-sub);
-  color: #d6dfeb;
+  color: var(--lede);
 }
 
 .hero-copy p,
@@ -278,12 +327,12 @@ h3 {
 }
 
 .button {
-  background: rgba(24, 230, 153, 0.12);
+  background: var(--accent-soft);
   color: var(--text);
 }
 
 .button:hover {
-  background: rgba(24, 230, 153, 0.18);
+  background: var(--accent-soft-strong);
 }
 
 .panel,
@@ -312,7 +361,7 @@ h3 {
 }
 
 .note {
-  background: linear-gradient(180deg, rgba(18, 24, 33, 0.96), rgba(14, 19, 26, 0.98));
+  background: var(--bg-elevated);
 }
 
 .note ul,
@@ -382,7 +431,7 @@ h3 {
   font-family: var(--mono);
   font-size: var(--t-body);
   line-height: 1.65;
-  color: #dbe8ff;
+  color: var(--text);
   white-space: pre-wrap;
 }
 
@@ -418,7 +467,7 @@ h3 {
   border-radius: var(--s-8);
   padding: 0;
   margin-top: var(--s-20);
-  background: rgba(8, 11, 15, 0.6);
+  background: var(--bg);
   cursor: default;
   overflow: hidden;
   font-family: var(--mono);
@@ -446,7 +495,7 @@ h3 {
 .aui-rail {
   padding: var(--s-12);
   border-bottom: 1px solid var(--line);
-  background: rgba(11, 15, 20, 0.72);
+  background: #121416;
   display: grid;
   gap: var(--s-8);
   align-content: start;
@@ -490,13 +539,13 @@ h3 {
   line-height: 1.9;
 }
 
-.aui-pill.is-live { color: var(--accent); border-color: rgba(24, 230, 153, 0.35); }
+.aui-pill.is-live { color: var(--accent); border-color: rgba(124, 199, 166, 0.35); }
 
 .aui-card {
   padding: var(--s-8);
   border: 1px solid var(--line);
   border-radius: var(--s-4);
-  background: rgba(18, 24, 33, 0.7);
+  background: #181b1e;
   display: grid;
   gap: var(--s-4);
 }
@@ -539,7 +588,7 @@ h3 {
   color: var(--muted);
 }
 
-.aui-chip.is-mode { color: var(--accent); border-color: rgba(24, 230, 153, 0.35); }
+.aui-chip.is-mode { color: var(--accent); border-color: rgba(124, 199, 166, 0.35); }
 
 .aui-bar {
   flex: 1 1 40px;
@@ -609,7 +658,7 @@ h3 {
   font-family: inherit;
   font-size: var(--t-fine);
   line-height: 1.6;
-  color: #dbe8ff;
+  color: var(--text);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -657,7 +706,7 @@ h3 {
   font-size: var(--t-micro);
 }
 
-.aui-key.is-send { color: var(--accent); border-color: rgba(24, 230, 153, 0.35); }
+.aui-key.is-send { color: var(--accent); border-color: rgba(124, 199, 166, 0.35); }
 
 .aui-cursor {
   display: inline-block;
@@ -933,7 +982,7 @@ h3 {
 
 .facts .fv.good { color: var(--accent); }
 
-.facts .fv.bad { color: #c4705e; }
+.facts .fv.bad { color: var(--bad); }
 
 .data-table {
   width: 100%;
@@ -972,7 +1021,7 @@ h3 {
 
 .data-table .win { color: var(--accent); }
 
-.data-table .lose { color: #c4705e; }
+.data-table .lose { color: var(--bad); }
 
 .table-scroll { overflow-x: auto; }
 
@@ -1530,7 +1579,7 @@ h3 {
   margin-top: 12px;
   border: 1px solid var(--line);
   border-radius: 2px;
-  background: rgba(8, 11, 15, 0.55);
+  background: var(--bg);
 }
 
 .tree-head {
@@ -1553,7 +1602,7 @@ h3 {
   font-family: var(--mono);
   font-size: var(--t-label);
   line-height: 1.75;
-  color: #aebac6;
+  color: var(--lede);
 }
 
 .tree-note {
@@ -1569,7 +1618,7 @@ h3 {
 .post { font-size: 1.12rem; line-height: 1.7; }
 .post-header { margin: 48px 0 28px; }
 .post-header h1 { font-size: clamp(1.7rem, 4.2vw, 2.4rem); line-height: 1.2; margin: 0 0 14px; text-wrap: balance; }
-.post-dek { font-size: 1.2rem; color: #d6dfeb; margin: 0 0 18px; }
+.post-dek { font-size: 1.2rem; color: var(--lede); margin: 0 0 18px; }
 .post-meta { font-family: var(--mono); font-size: var(--t-fine); color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .post-meta time { color: var(--text); }
 .post h2 { font-size: 1.45rem; line-height: 1.3; margin: 2.4em 0 0.6em; scroll-margin-top: 88px; }
@@ -1577,7 +1626,7 @@ h3 {
 .post p, .post ul, .post ol { margin: 0 0 1.1em; }
 .post ul, .post ol { padding-left: 1.3em; }
 .post li { margin-bottom: 0.35em; }
-.post a { text-decoration: underline; text-decoration-color: rgba(24, 230, 153, 0.45); text-underline-offset: 3px; }
+.post a { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent); text-underline-offset: 3px; }
 .post a:hover { text-decoration-color: currentColor; }
 .post .anchor { margin-left: 0.4em; font-family: var(--mono); font-size: 0.8em; color: var(--muted); text-decoration: none; opacity: 0.5; }
 .post h2:hover .anchor, .post h3:hover .anchor, .post .anchor:focus-visible { opacity: 1; }
@@ -1608,7 +1657,7 @@ h3 {
 .post-list { list-style: none; padding: 0; margin: 0; }
 .post-list li { padding: 18px 0; border-bottom: 1px solid var(--line); }
 .post-list h2 { font-size: 1.25rem; margin: 4px 0 6px; }
-.post-list p { margin: 0; color: #d6dfeb; }
+.post-list p { margin: 0; color: var(--lede); }
 .post-list .post-meta { margin-bottom: 4px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 @media print {
