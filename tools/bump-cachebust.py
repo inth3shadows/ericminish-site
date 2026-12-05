@@ -1,23 +1,27 @@
 #!/usr/bin/env python3
-"""Derive the stylesheet cache-bust from the stylesheet's own hash.
+"""Derive each asset's cache-bust from the asset's own hash.
 
 Run before every deploy. Nothing enforces the manual bump, and shipping a
-stylesheet change behind an unchanged ?v= means returning visitors keep the
-old CSS -- which has already happened once.
+changed file behind an unchanged ?v= means returning visitors, and Cloudflare's
+edge cache (max-age 4 hours), keep the old copy -- which has already happened
+with the stylesheet and with the header mark.
 """
 import hashlib, pathlib, re, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
-css = root / "assets" / "site.css"
-tag = hashlib.sha256(css.read_bytes()).hexdigest()[:8]
+ASSETS = ["site.css", "mark.svg", "favicon.svg", "og.png"]
+
+tags = {name: hashlib.sha256((root / "assets" / name).read_bytes()).hexdigest()[:8] for name in ASSETS}
 
 changed = 0
 for page in root.rglob("*.html"):
     text = page.read_text()
-    new = re.sub(r"site\.css\?v=[0-9a-z]+", f"site.css?v={tag}", text)
+    new = text
+    for name, tag in tags.items():
+        new = re.sub(rf"/assets/{re.escape(name)}(\?v=[0-9a-z]+)?(?=[\"'])", f"/assets/{name}?v={tag}", new)
     if new != text:
         page.write_text(new)
         changed += 1
 
-print(f"site.css -> v={tag} ({changed} page(s) updated)")
+print(", ".join(f"{n} -> v={t}" for n, t in tags.items()) + f" ({changed} page(s) updated)")
 sys.exit(0)
