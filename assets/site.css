@@ -1681,3 +1681,52 @@ h3 {
   .chart line.c-clear { stroke: #000; } .chart circle.c-clear { fill: #000; }
   .chart line.c-unclear { stroke: #888; } .chart circle.c-unclear { fill: #888; }
 }
+
+/* real-output images on the home page and the portfolio's featured cards */
+.shot { margin: var(--s-12) 0 0; }
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.shot figcaption {
+  margin-top: var(--s-8);
+  font-size: var(--t-fine);
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* the portfolio's shorter case-study list */
+.node-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.node-list li {
+  padding: var(--s-12) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.node-list a {
+  margin-right: var(--s-8);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.node-list a:hover { color: var(--accent); }
+
+.node-list p {
+  margin: var(--s-4) 0 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.prow > .shot { grid-column: 1 / -1; margin-top: var(--s-4); }
+.shot a { display: block; max-width: 860px; }
+.shot figcaption { max-width: 860px; }
