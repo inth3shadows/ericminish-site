@@ -115,6 +115,8 @@ class GitHub:
     def search_count(self, query):
         """total_count of a GitHub issue/PR search (used for the live fact check)."""
         d = gh("api", "-X", "GET", "search/issues", "-f", f"q={query}", "-f", "per_page=1")
+        if d.get("incomplete_results"):
+            raise ApiError("search results incomplete")
         return d["total_count"]
 
     def repo(self, full):
@@ -219,10 +221,14 @@ def fact_warnings(api, root):
         cf = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cf)
         facts = json.loads((root / "tools" / "facts.json").read_text())
-        lines = cf.live_drift(facts, api.search_count)
+        lines, failed = cf.live_drift(facts, api.search_count)
     except Exception as e:  # nothing here may lose the card warnings, so a broken check-facts.py is a skip too
         return [{"card": None, "kind": "facts-skipped", "text": f"facts check skipped ({str(e)[:120] or type(e).__name__})"}]
-    return [{"card": None, "kind": "facts", "text": f"facts: {line}"} for line in lines]
+    out = [{"card": None, "kind": "facts", "text": f"facts: {line}"} for line in lines]
+    if failed:
+        out.append({"card": None, "kind": "facts-skipped",
+                    "text": f"facts check skipped for {', '.join(failed)} ({next(iter(failed.values()))})"})
+    return out
 
 
 def counted(warnings):
@@ -242,6 +248,8 @@ def render(warnings, today, public):
         todo = "update tools/facts.json and the pages it lists."
     else:
         todo = "update a card's text and its data-as-of date."
+        if any(w["kind"] == "facts" for w in real):
+            todo = todo[:-1] + ", and tools/facts.json plus the pages it lists for facts drift."
     out = [f"now-check {today}: {len(real)} warning(s). The Now page is status/index.html; {todo}"]
     hidden = 0
     for w in real:
@@ -262,7 +270,10 @@ def render(warnings, today, public):
 
 
 def sync_issue(api, warnings, today):
+    skipped = any(w["kind"] == "facts-skipped" for w in warnings)
     warnings = counted(warnings)
+    if skipped and not warnings:
+        return "kept (facts check skipped)"  # no evidence either way: leave any existing issue as it is
     number = api.find_issue()  # a failed lookup raises before anything is written
     body = render(warnings, today, public=True)
     if warnings and number is None:

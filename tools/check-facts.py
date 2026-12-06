@@ -68,14 +68,14 @@ def check_derived(facts):
         try:
             nums = [decimal.Decimal(normalize(str(by_id[i]["value"]))) for i in ids]
             have = decimal.Decimal(normalize(str(fact["value"])))
-            if not all(n.is_finite() for n in nums + [have]):
-                raise ValueError("not finite")
+            if not all(n.is_finite() and abs(n.adjusted()) <= 1000 for n in nums + [have]):
+                raise ValueError("not finite or absurdly large")
+            got = sum(nums) if op == "sum" else nums[0] - nums[1]
+            shown = format(got.normalize(), "f")
         except (ValueError, ArithmeticError):
             findings.append(f"{where}: derived needs numeric values")
             continue
-        got = sum(nums) if op == "sum" else nums[0] - nums[1]
         if got != have:
-            shown = format(got.normalize(), "f")
             sym = " + " if op == "sum" else " - "
             findings.append(f"{where} is {fact['value']}, {sym.join(ids)} = {shown}")
     return findings
@@ -121,42 +121,58 @@ def gh_count(query):
     """Live total_count of a GitHub issue/PR search. Raises RuntimeError on any gh failure."""
     try:
         r = subprocess.run(["gh", "api", "-X", "GET", "search/issues", "-f", f"q={query}", "-f", "per_page=1",
-                            "--jq", ".total_count"], capture_output=True, text=True, timeout=60)
+                            "--jq", "[.total_count, .incomplete_results] | @tsv"], capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as e:
         raise RuntimeError(f"gh: {type(e).__name__}") from e
     if r.returncode != 0:
         raise RuntimeError((r.stderr.strip().splitlines() or ["gh failed"])[0][:100])
     try:
-        return int(r.stdout.strip())
+        total, incomplete = r.stdout.strip().split("\t")
+        total = int(total)
     except ValueError:
         raise RuntimeError("gh: unexpected output")
+    if incomplete != "false":
+        raise RuntimeError("gh: incomplete search results")
+    return total
 
 
 def live_drift(facts, count):
-    """One string per fact with a `source` whose value differs from count(query)."""
-    out = []
+    """(drift_lines, failed): a line per sourced fact whose value differs from count(query), and
+    {fact id: error text} for facts whose count raised. One failure does not lose the others' drift."""
+    out, failed = [], {}
     for fact in facts:
         src = fact.get("source")
         if not src:
             continue
-        live = count(src["github_search"])
-        if live != int(normalize(str(fact["value"]))):
+        try:
+            live = count(src["github_search"])
+            want = int(normalize(str(fact["value"])))
+        except Exception as e:
+            failed[fact.get("id", "?")] = str(e)[:120] or type(e).__name__
+            continue
+        if live != want:
             out.append(f"{fact['id']}: facts.json says {fact['value']}, GitHub says {live} (update facts.json and its pages)")
-    return out
+    return out, failed
 
 
 def main(argv):
     here = pathlib.Path(__file__).resolve().parent
     root = pathlib.Path(argv[argv.index("--root") + 1]).resolve() if "--root" in argv else here.parent
     if "--live" in argv:
-        try:
+        try:  # warn-only: nothing about the live check may fail a run
             facts = json.loads((root / "tools" / "facts.json").read_text())
-            drift = live_drift(facts, gh_count)
-        except Exception as e:  # warn-only: nothing about the live check may fail a run
+            findings = check(facts, root)  # the offline check first (R13)
+            for line in findings:
+                print(line)
+            print(f"facts: {len(facts)} checked, {len(findings)} finding(s)")
+            drift, failed = live_drift(facts, gh_count)
+        except Exception as e:
             print(f"facts-live: skipped ({str(e)[:120] or type(e).__name__})")
             return 0
         for line in drift:
             print(line)
+        if failed:
+            print(f"facts-live: skipped for {', '.join(failed)} ({next(iter(failed.values()))})")
         print(f"facts-live: {sum(1 for f in facts if f.get('source'))} checked, {len(drift)} differ")
         return 0
     facts = json.loads((root / "tools" / "facts.json").read_text())

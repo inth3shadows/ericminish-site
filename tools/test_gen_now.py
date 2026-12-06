@@ -258,13 +258,50 @@ class FactsSkipTest(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertEqual(f.writes, [])
         self.assertIn("facts check skipped", out)
-        self.assertIn("now-check issue: none", out)
+        self.assertIn("now-check issue: kept (facts check skipped)", out)  # was "none": R9 prints kept
 
-    def test_skip_alone_closes_an_existing_issue_like_the_clean_path(self):
+    def test_skip_alone_leaves_an_existing_issue_untouched(self):
+        # R9/R14: replaces test_skip_alone_closes_an_existing_issue_like_the_clean_path, which asserted the
+        # close that R9 forbids (it made the issue flap closed/open while the facts check was failing).
         f = Fake(issue=7); f.count = g.ApiError("rate limited")
+        _, out = self.run_main(f)
+        self.assertEqual(f.writes, [])
+        self.assertIn("now-check issue: kept (facts check skipped)", out)
+
+    def test_skip_alone_with_no_issue_creates_nothing(self):
+        f = Fake(); f.count = g.ApiError("rate limited")
+        _, out = self.run_main(f)
+        self.assertEqual(f.writes, [])
+        self.assertIn("now-check issue: kept (facts check skipped)", out)
+
+    def test_clean_run_without_skip_still_closes(self):
+        f = Fake(issue=7)
         _, out = self.run_main(f)
         self.assertEqual(f.writes, [("update", 7, g.render([], "2026-11-04", True), True)])
         self.assertIn("closed #7", out)
+
+    def test_skip_with_card_warning_updates_existing_issue(self):
+        f = Fake(pushed="2026-11-03", issue=7); f.count = g.ApiError("rate limited")
+        _, out = self.run_main(f, as_of="2026-09-01")
+        self.assertEqual(f.writes[0][:2], ("update", 7))
+        self.assertFalse(f.writes[0][3])
+
+    def test_partial_failure_keeps_drift_and_names_failed_fact(self):
+        facts = [{"id": "one", "value": 1, "occurrences": [], "source": {"github_search": "q1"}},
+                 {"id": "two", "value": 2, "occurrences": [], "source": {"github_search": "q2"}}]
+        class F2(Fake):
+            def search_count(self, q):
+                if q == "q2":
+                    raise g.ApiError("rate limited")
+                return 5
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d); (root / "tools").mkdir()
+            (root / "tools" / "facts.json").write_text(json.dumps(facts))
+            ws = g.fact_warnings(F2(), root)
+        self.assertEqual([w["kind"] for w in ws], ["facts", "facts-skipped"])
+        self.assertIn("one: facts.json says 1, GitHub says 5", ws[0]["text"])
+        self.assertIn("skipped for two", ws[1]["text"])
+        self.assertIn("rate limited", ws[1]["text"])
 
     def test_skip_never_reaches_the_public_body(self):
         f = Fake(pushed="2026-11-03", issue=7); f.count = g.ApiError("rate limited")
@@ -298,6 +335,20 @@ class FactsSkipTest(unittest.TestCase):
         self.assertIn("tools/facts.json", out)
         self.assertNotIn("update a card's text", out)
 
+    def test_header_count_ignores_skip_lines(self):
+        w = [{"card": "terse", "kind": "age", "text": "terse: old"},
+             {"card": None, "kind": "facts-skipped", "text": "facts check skipped (x)"}]
+        out = g.render(w, "2026-11-04", public=False)
+        self.assertIn("1 warning(s)", out)
+        self.assertIn("facts check skipped (x)", out)
+
+    def test_mixed_header_names_cards_and_facts(self):
+        w = [{"card": "terse", "kind": "age", "text": "terse: old"},
+             {"card": None, "kind": "facts", "text": "facts: n: x"}]
+        head = g.render(w, "2026-11-04", public=True).splitlines()[0]
+        self.assertIn("data-as-of", head)
+        self.assertIn("tools/facts.json", head)
+
     def test_header_with_card_warnings_is_unchanged(self):
         w = [{"card": "terse", "kind": "age", "text": "terse: old"},
              {"card": None, "kind": "facts", "text": "facts: n: x"}]
@@ -305,6 +356,14 @@ class FactsSkipTest(unittest.TestCase):
 
 
 class SearchCountTest(unittest.TestCase):
+    def test_incomplete_results_raise(self):
+        real, g.gh = g.gh, lambda *a, **k: {"total_count": 7, "incomplete_results": True, "items": []}
+        try:
+            with self.assertRaises(g.ApiError):
+                g.GitHub().search_count("q")
+        finally:
+            g.gh = real
+
     def test_search_count_returns_total_count(self):
         real, g.gh = g.gh, lambda *a, **k: {"total_count": 7, "items": []}
         try:
