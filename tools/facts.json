@@ -1,7 +1,7 @@
 [
  {
   "id": "codegraph-issues-filed",
-  "value": 168,
+  "value": 170,
   "note": "Issues I filed upstream on colbymchenry/codegraph; verified via GitHub API on 2026-12-06.",
   "source": {
    "github_search": "repo:colbymchenry/codegraph is:issue author:inth3shadows"
@@ -195,7 +195,7 @@
  },
  {
   "id": "codegraph-issues-open",
-  "value": 25,
+  "value": 27,
   "note": "Open issues I filed upstream on colbymchenry/codegraph (filed minus closed); verified via GitHub API on 2026-12-06.",
   "derived": {
    "diff": [
