@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly focus-line draft for ericminish.com (opens a PR; never merges)
+After=network-online.target
+
+[Service]
+Type=oneshot
+# deploy.env supplies REPO and MERGED_PRS_CMD (the local PR tracker's command).
+EnvironmentFile=%h/.config/ericminish-site/deploy.env
+Environment=PATH=/home/ericm/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStartPre=/usr/bin/git -C ${REPO} pull -q --ff-only
+ExecStart=/bin/bash -c 'exec /usr/bin/python3 -I "$REPO/tools/gen-focus.py" --propose'

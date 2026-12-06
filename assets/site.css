@@ -1752,3 +1752,7 @@ h3 {
 .work-list li { margin: 0 0 10px; }
 .work-more { margin: 12px 0 0; }
 
+/* Home: the focus line, drafted weekly by tools/gen-focus.py and merged by hand. */
+.hero-focus { margin: 12px 0 0; max-width: 40rem; color: var(--lede); }
+.focus-date { color: var(--muted); font-size: var(--t-fine); white-space: nowrap; }
+
