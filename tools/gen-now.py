@@ -28,8 +28,12 @@ Warn-only by default: any API failure prints "now-check: skipped" and exits 0,
 so a GitHub outage never blocks a deploy. --strict exits 1 on warnings or
 errors.
 
---check also appends one warning per tools/facts.json value that differs from its GitHub search count
-(facts with a "source"); if that part fails it adds a single "facts check skipped" line and keeps the rest.
+--check also compares each tools/facts.json value that has a "source" with its GitHub search count. That
+never touches the Now-page issue above: drift goes to a SEPARATE issue titled FACTS_ISSUE_TITLE, kept by
+sync_facts_issue (created or updated while facts drift, closed when they all match, left untouched when
+the facts check could not finish and found no drift). The facts check stops at its first failed lookup,
+runs after the Now-page check, and any failure in it is one printed line that never affects the card
+check, its issue or --strict.
 
 Needs `gh` authenticated as the profile owner.
 With --write it instead fills each card's <!-- auto:start now-KEY --> block with generated facts:
@@ -43,6 +47,7 @@ import datetime as dt, importlib.util, json, pathlib, re, subprocess, sys, time
 USER = "inth3shadows"
 SITE_REPO = f"{USER}/ericminish-site"
 ISSUE_TITLE = "Now page needs an update"
+FACTS_ISSUE_TITLE = "Site facts differ from GitHub"
 MAX_AGE_DAYS = 45
 MAX_MERGED_SINCE = 10
 DORMANT_DAYS = 60
@@ -86,8 +91,8 @@ def gh(*args, stdin=None):
         r = subprocess.run(["gh", *args], input=stdin, capture_output=True, text=True, timeout=60)
         if r.returncode == 0:
             return json.loads(r.stdout) if r.stdout.strip() else None
-        # Search allows 30 requests a minute. One --check makes about 17 card searches plus 10 fact
-        # searches, and --write runs just before it in the deploy, so a busy minute is normal: wait it out once.
+        # Search allows 30 requests a minute; one --check makes about 17 card searches plus up to 10 fact
+        # searches (the facts part stops at its first failure). Wait out a busy minute once.
         if attempt == 1 and "rate limit" in r.stderr.lower():
             time.sleep(61)
             continue
@@ -115,6 +120,8 @@ class GitHub:
     def search_count(self, query):
         """total_count of a GitHub issue/PR search (used for the live fact check)."""
         d = gh("api", "-X", "GET", "search/issues", "-f", f"q={query}", "-f", "per_page=1")
+        if not isinstance(d, dict) or not isinstance(d.get("total_count"), int):
+            raise ApiError("search response has no total_count")
         if d.get("incomplete_results"):
             raise ApiError("search results incomplete")
         return d["total_count"]
@@ -123,14 +130,20 @@ class GitHub:
         d = gh("api", f"repos/{full}")
         return {"private": d["private"], "pushed": d["pushed_at"][:10], "fork": bool(d.get("fork"))}
 
-    def find_issue(self):
+    def find_issue(self, title=ISSUE_TITLE):
         d = gh("api", "-X", "GET", f"repos/{SITE_REPO}/issues", "-f", "state=open", "-f", f"creator={USER}",
                "-f", "per_page=100")
-        hits = [i for i in d if i["title"] == ISSUE_TITLE and "pull_request" not in i]
+        hits = [i for i in d if i["title"] == title and "pull_request" not in i]
         return hits[0]["number"] if hits else None
 
-    def create_issue(self, body):
-        gh("api", f"repos/{SITE_REPO}/issues", "--input", "-", stdin=json.dumps({"title": ISSUE_TITLE, "body": body}))
+    def create_issue(self, body, title=ISSUE_TITLE):
+        gh("api", f"repos/{SITE_REPO}/issues", "--input", "-", stdin=json.dumps({"title": title, "body": body}))
+
+    def find_facts_issue(self):
+        return self.find_issue(FACTS_ISSUE_TITLE)
+
+    def create_facts_issue(self, body):
+        self.create_issue(body, FACTS_ISSUE_TITLE)
 
     def update_issue(self, number, body=None, close=False):
         patch = {"body": body} if body is not None else {}
@@ -211,48 +224,14 @@ def check(page_html, api, today, portfolio_text=None):
     return warnings
 
 
-def fact_warnings(api, root):
-    """Warnings for tools/facts.json values that differ from GitHub (see check-facts.py --live).
-
-    A failure here must not lose the card warnings: it becomes one "facts-skipped" warning instead.
-    That kind is printed but never counted (see counted())."""
-    try:
-        spec = importlib.util.spec_from_file_location("check_facts", pathlib.Path(__file__).with_name("check-facts.py"))
-        cf = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(cf)
-        facts = json.loads((root / "tools" / "facts.json").read_text())
-        lines, failed = cf.live_drift(facts, api.search_count)
-    except Exception as e:  # nothing here may lose the card warnings, so a broken check-facts.py is a skip too
-        return [{"card": None, "kind": "facts-skipped", "text": f"facts check skipped ({str(e)[:120] or type(e).__name__})"}]
-    out = [{"card": None, "kind": "facts", "text": f"facts: {line}"} for line in lines]
-    if failed:
-        out.append({"card": None, "kind": "facts-skipped",
-                    "text": f"facts check skipped for {', '.join(failed)} ({next(iter(failed.values()))})"})
-    return out
-
-
-def counted(warnings):
-    """The warnings that count: those that open the issue and fail --strict. A skipped facts check does not."""
-    return [w for w in warnings if w["kind"] != "facts-skipped"]
-
-
 def render(warnings, today, public):
-    """Plain text for the terminal (public=False) or the public issue body (public=True).
-
-    Skipped-check lines are printed after the counted warnings and are never in the count or the header."""
-    real = counted(warnings)
-    skipped = [w for w in warnings if w["kind"] == "facts-skipped"]
-    if not real:
-        return "\n".join([f"now-check {today}: the Now page is current."] + [f"- {w['text']}" for w in skipped])
-    if all(w["kind"] == "facts" for w in real):
-        todo = "update tools/facts.json and the pages it lists."
-    else:
-        todo = "update a card's text and its data-as-of date."
-        if any(w["kind"] == "facts" for w in real):
-            todo = todo[:-1] + ", and tools/facts.json plus the pages it lists for facts drift."
-    out = [f"now-check {today}: {len(real)} warning(s). The Now page is status/index.html; {todo}"]
+    """Plain text for the terminal (public=False) or the public issue body (public=True)."""
+    if not warnings:
+        return f"now-check {today}: the Now page is current."
+    out = [f"now-check {today}: {len(warnings)} warning(s). The Now page is status/index.html; "
+           "update a card's text and its data-as-of date."]
     hidden = 0
-    for w in real:
+    for w in warnings:
         if public and w["kind"] == "uncovered" and w["private"]:
             hidden += 1
             continue
@@ -265,15 +244,10 @@ def render(warnings, today, public):
     if hidden:
         out.append(f"- {hidden} private repositor{'y' if hidden == 1 else 'ies'} with recent merges and no card "
                    "(names not shown; run tools/gen-now.py --check locally)")
-    out += [f"- {w['text']}" for w in skipped]
     return "\n".join(out)
 
 
 def sync_issue(api, warnings, today):
-    skipped = any(w["kind"] == "facts-skipped" for w in warnings)
-    warnings = counted(warnings)
-    if skipped and not warnings:
-        return "kept (facts check skipped)"  # no evidence either way: leave any existing issue as it is
     number = api.find_issue()  # a failed lookup raises before anything is written
     body = render(warnings, today, public=True)
     if warnings and number is None:
@@ -286,6 +260,65 @@ def sync_issue(api, warnings, today):
         api.update_issue(number, body=body, close=True)
         return f"closed #{number}"
     return "none"
+
+
+def fact_drift(api, root):
+    """(drift_lines, failed) for tools/facts.json against GitHub; stops at the first failed lookup.
+
+    Any exception (a broken check-facts.py, an unreadable facts.json) propagates to facts_part."""
+    spec = importlib.util.spec_from_file_location("check_facts", pathlib.Path(__file__).with_name("check-facts.py"))
+    cf = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cf)
+    facts = json.loads((root / "tools" / "facts.json").read_text())
+    return cf.live_drift(facts, api.search_count, stop_on_error=True)
+
+
+def skip_line(failed):
+    return f"facts check skipped for {', '.join(failed)} ({next(iter(failed.values()))})"
+
+
+def facts_body(drift_lines, failed, today):
+    out = [f"facts-check {today}: {len(drift_lines)} sourced fact(s) differ from GitHub."]
+    out += [f"- {line}" for line in drift_lines]
+    out.append("Update tools/facts.json and the pages it lists.")
+    if failed:
+        out.append(f"Not checked this run: {', '.join(failed)} ({next(iter(failed.values()))}).")
+    return "\n".join(out)
+
+
+def sync_facts_issue(api, drift_lines, failed, today):
+    """Keep the separate facts issue in step. Returns a short status for the log.
+
+    Drift: create or update. No drift and no failure: close. A failure with no drift is no evidence
+    either way, so the issue is left untouched (no lookup, no write)."""
+    if failed and not drift_lines:
+        return f"kept (facts check skipped for {', '.join(failed)})"
+    number = api.find_facts_issue()  # a failed lookup raises before anything is written
+    if drift_lines:
+        body = facts_body(drift_lines, failed, today)
+        if number is None:
+            api.create_facts_issue(body)
+            return "created"
+        api.update_issue(number, body=body)
+        return f"updated #{number}"
+    if number is not None:
+        api.update_issue(number, body=f"All sourced facts match GitHub as of {today}.", close=True)
+        return f"closed #{number}"
+    return "none"
+
+
+def facts_part(api, root, today, issue):
+    """The facts check, after the Now-page check. Nothing in it may break that check or its issue."""
+    try:
+        lines, failed = fact_drift(api, root)
+        for line in lines:
+            print(f"facts: {line}")
+        if failed:
+            print(skip_line(failed))
+        if issue:
+            print(f"facts issue: {sync_facts_issue(api, lines, failed, today)}")
+    except Exception as e:
+        print(f"facts check: skipped ({str(e)[:120] or type(e).__name__})")
 
 
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
@@ -380,14 +413,14 @@ def main(argv):
     api = GitHub()
     try:
         warnings = check(page.read_text(), api, today, portfolio)
-        warnings += fact_warnings(api, root)
         print(render(warnings, today, public=False))
         if "--issue" in argv:
             print(f"now-check issue: {sync_issue(api, warnings, today)}")
     except (ApiError, KeyError, ValueError, subprocess.TimeoutExpired) as e:
         print(f"now-check: skipped ({e})")
         return 1 if strict else 0
-    return 1 if (strict and counted(warnings)) else 0
+    facts_part(api, root, today, "--issue" in argv)
+    return 1 if (strict and warnings) else 0
 
 
 if __name__ == "__main__":

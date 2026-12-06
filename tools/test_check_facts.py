@@ -96,6 +96,68 @@ class DerivedTest(unittest.TestCase):
             "codegraph-prs-merged", "codegraph-prs-open", "codegraph-prs-closed-unmerged"]})
 
 
+class StopOnErrorTest(unittest.TestCase):
+    FACTS = [F("a", 1, source={"github_search": "qa"}), F("z", 1), F("b", 2, source={"github_search": "qb"}),
+             F("c", 3, source={"github_search": "qc"})]
+
+    def test_stops_at_the_first_failure_and_marks_the_rest_failed(self):
+        calls = []
+        def count(q):
+            calls.append(q)
+            raise RuntimeError("rate limited")
+        lines, failed = c.live_drift(self.FACTS, count, stop_on_error=True)
+        self.assertEqual(calls, ["qa"])
+        self.assertEqual(lines, [])
+        self.assertEqual(failed, {"a": "rate limited", "b": "rate limited", "c": "rate limited"})
+
+    def test_keeps_drift_found_before_the_failure(self):
+        def count(q):
+            if q == "qb":
+                raise RuntimeError("rate limited")
+            return 9
+        lines, failed = c.live_drift(self.FACTS, count, stop_on_error=True)
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(failed, {"b": "rate limited", "c": "rate limited"})
+
+    def test_default_continues_past_a_failure(self):
+        calls = []
+        def count(q):
+            calls.append(q)
+            raise RuntimeError("x")
+        c.live_drift(self.FACTS, count)
+        self.assertEqual(calls, ["qa", "qb", "qc"])
+
+
+class OfflineShapeTest(unittest.TestCase):
+    def test_sourced_value_must_be_an_integer(self):
+        for bad in ("12.5", "abc", "", True, 1.5, "1e3"):
+            out = c.check([{"id": "x", "value": bad, "occurrences": [], "source": {"github_search": "q"}}], pathlib.Path("."))
+            self.assertTrue(any("integer" in f and "x" in f for f in out), (bad, out))
+
+    def test_sourced_integer_forms_pass(self):
+        for good in (168, "168", "1,168", "four"):
+            out = c.check([{"id": "x", "value": good, "occurrences": [], "source": {"github_search": "q"}}], pathlib.Path("."))
+            self.assertEqual(out, [], good)
+
+    def test_unsourced_non_integer_value_is_fine(self):
+        self.assertEqual(c.check([{"id": "x", "value": "38.8", "occurrences": []}], pathlib.Path(".")), [])
+
+    def test_missing_id_is_a_finding_not_a_keyerror(self):
+        out = c.check([{"value": 1, "occurrences": []}], pathlib.Path("."))
+        self.assertEqual(len(out), 1)
+        self.assertIn("missing id", out[0])
+
+    def test_missing_value_is_a_finding_not_a_keyerror(self):
+        out = c.check([{"id": "x", "occurrences": []}, F("y", 1)], pathlib.Path("."))
+        self.assertEqual(len(out), 1)
+        self.assertIn("missing value", out[0])
+
+    def test_malformed_entry_does_not_break_derived_checks(self):
+        facts = [{"value": 1, "occurrences": []}, F("a", 1), F("b", 2), F("s", 3, derived={"sum": ["a", "b"]})]
+        out = c.check(facts, pathlib.Path("."))
+        self.assertEqual(len(out), 1)
+
+
 class LiveTest(unittest.TestCase):
     def test_reports_difference(self):
         facts = [F("x", 168, source={"github_search": "q1"}), F("y", 5, source={"github_search": "q2"})]

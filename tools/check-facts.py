@@ -30,6 +30,10 @@ total_count. `--live` compares each sourced fact with GitHub and prints the drif
 local only (needs `gh`, never run in CI) and warn-only: any failure, including an unreadable facts.json, prints
 "facts-live: skipped (...)" and exits 0.
 
+Offline, a fact with `source` must have an integer value, and an entry without `id` or `value` is a finding.
+live_drift(..., stop_on_error=True) (used by gen-now.py) stops at the first failed lookup and marks the
+rest failed; the CLI keeps going past a failure.
+
 Usage: python3 tools/check-facts.py [--root DIR] [--list] [--live]
 """
 import decimal, json, pathlib, re, subprocess, sys
@@ -94,9 +98,36 @@ def check_source(facts):
     return out
 
 
+def check_entries(facts):
+    """(usable facts, findings): an entry that is not an object, or lacks `id` or `value`, is a finding
+    (not a KeyError) and is left out of every other check."""
+    good, findings = [], []
+    for n, fact in enumerate(facts):
+        if not isinstance(fact, dict):
+            findings.append(f"facts.json: entry {n} is not an object")
+            continue
+        missing = [k for k in ("id", "value") if k not in fact]
+        if missing:
+            findings.append(f"facts.json: entry {n} ({fact.get('id', 'no id')}) missing {' and '.join(missing)}")
+            continue
+        good.append(fact)
+    return good, findings
+
+
+def check_integer_sources(facts):
+    """A fact with a `source` is compared with a count, so its value must be an integer
+    (digits only once commas are dropped; a number word such as "four" is read as a digit)."""
+    out = []
+    for fact in facts:
+        if "source" in fact and not re.fullmatch(r"\d+", normalize(str(fact["value"]))):
+            out.append(f"facts.json: {fact['id']}: sourced value {fact['value']!r} must be an integer")
+    return out
+
+
 def check(facts, root):
     """Return a list of finding strings; empty means every occurrence agrees and derived facts add up."""
-    findings = check_derived(facts) + check_source(facts)
+    facts, findings = check_entries(facts)
+    findings += check_derived(facts) + check_source(facts) + check_integer_sources(facts)
     for fact in facts:
         want = normalize(str(fact["value"]))
         for occ in fact["occurrences"]:
@@ -136,19 +167,31 @@ def gh_count(query):
     return total
 
 
-def live_drift(facts, count):
+def live_drift(facts, count, stop_on_error=False):
     """(drift_lines, failed): a line per sourced fact whose value differs from count(query), and
-    {fact id: error text} for facts whose count raised. One failure does not lose the others' drift."""
+    {fact id: error text} for facts whose count raised. One failure does not lose the others' drift.
+
+    stop_on_error: stop at the first failed lookup and mark every remaining sourced fact as failed with
+    the same error (a lasting rate limit then costs one wait, not one per fact)."""
     out, failed = [], {}
-    for fact in facts:
-        src = fact.get("source")
-        if not src:
+    sourced = [f for f in facts if f.get("source")]
+    for n, fact in enumerate(sourced):
+        fid = fact.get("id", "?")
+        try:
+            query = fact["source"]["github_search"]
+            want = int(normalize(str(fact["value"])))
+        except Exception as e:  # a malformed entry: its own failure, never a reason to stop the others
+            failed[fid] = str(e)[:120] or type(e).__name__
             continue
         try:
-            live = count(src["github_search"])
-            want = int(normalize(str(fact["value"])))
+            live = count(query)
         except Exception as e:
-            failed[fact.get("id", "?")] = str(e)[:120] or type(e).__name__
+            err = str(e)[:120] or type(e).__name__
+            failed[fid] = err
+            if stop_on_error:
+                for rest in sourced[n + 1:]:
+                    failed[rest.get("id", "?")] = err
+                break
             continue
         if live != want:
             out.append(f"{fact['id']}: facts.json says {fact['value']}, GitHub says {live} (update facts.json and its pages)")

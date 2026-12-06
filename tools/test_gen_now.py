@@ -18,10 +18,12 @@ def page(as_of="2026-11-04", only=None):
 class Fake:
     """Stands in for GitHub: per-repo merged PRs and push dates, plus an issue store."""
 
-    def __init__(self, merged=None, pushed="2026-11-03", issue=None, fail_find=False):
+    def __init__(self, merged=None, pushed="2026-11-03", issue=None, fail_find=False, facts_issue=None, fail_facts_find=False):
         self.merged = merged or {}  # repo -> [(date, title)]
         self.pushed, self.issue, self.fail_find, self.writes = pushed, issue, fail_find, []
+        self.facts_issue, self.fail_facts_find, self.facts_lookups = facts_issue, fail_facts_find, 0
         self.count = 168  # what search_count returns, or an exception to raise
+        self.count_calls = []
 
     def merged_prs(self, query, pages=1):
         terms = dict(t.split(":", 1) for t in query.split() if ":" in t)
@@ -34,6 +36,7 @@ class Fake:
         return len(prs), prs, []
 
     def search_count(self, query):
+        self.count_calls.append(query)
         if isinstance(self.count, Exception):
             raise self.count
         return self.count
@@ -51,6 +54,15 @@ class Fake:
 
     def update_issue(self, number, body=None, close=False):
         self.writes.append(("update", number, body, close))
+
+    def find_facts_issue(self):
+        self.facts_lookups += 1
+        if self.fail_facts_find:
+            raise g.ApiError("lookup failed")
+        return self.facts_issue
+
+    def create_facts_issue(self, body):
+        self.writes.append(("create_facts", body))
 
 
 def prs(n, title="change", start=10):
@@ -182,194 +194,189 @@ class MainTest(unittest.TestCase):
             g.GitHub = real
 
 
-class FactDriftTest(unittest.TestCase):
-    """--check also reports facts.json values that differ from GitHub, without losing the card warnings."""
+FACTS_ONE = [{"id": "n", "value": 168, "occurrences": [], "source": {"github_search": "q"}}]
+FACTS_TWO = [{"id": "one", "value": 1, "occurrences": [], "source": {"github_search": "q1"}},
+             {"id": "two", "value": 2, "occurrences": [], "source": {"github_search": "q2"}}]
+TODAY = "2026-11-04"
 
-    def run_check(self, fake, as_of="2026-09-01", facts=True):
-        with tempfile.TemporaryDirectory() as d:
-            root = pathlib.Path(d)
-            (root / "status").mkdir(); (root / "portfolio").mkdir(); (root / "tools").mkdir()
-            (root / "status" / "index.html").write_text(page(as_of))
-            if facts:
-                (root / "tools" / "facts.json").write_text(json.dumps([
-                    {"id": "n", "value": 168, "occurrences": [], "source": {"github_search": "q"}}]))
-            real, g.GitHub = g.GitHub, lambda: fake
-            buf = io.StringIO()
-            try:
-                with contextlib.redirect_stdout(buf):
-                    rc = g.main(["--check", "--root", str(root), "--today", "2026-11-04"])
-            finally:
-                g.GitHub = real
-            return rc, buf.getvalue()
 
-    def test_drift_line_appears_with_the_card_warnings(self):
-        f = Fake(pushed="2026-11-03")
-        f.count = 170
-        rc, out = self.run_check(f)
+def run_main(fake, extra=(), as_of=TODAY, facts=FACTS_ONE):
+    """Run g.main --check --issue on a temp tree with the fake; facts=None writes no facts.json."""
+    with tempfile.TemporaryDirectory() as d:
+        root = pathlib.Path(d)
+        (root / "status").mkdir(); (root / "portfolio").mkdir(); (root / "tools").mkdir()
+        (root / "status" / "index.html").write_text(page(as_of))
+        if facts is not None:
+            (root / "tools" / "facts.json").write_text(json.dumps(facts))
+        real, g.GitHub = g.GitHub, lambda: fake
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                rc = g.main(["--check", *extra, "--root", str(root), "--today", TODAY])
+        finally:
+            g.GitHub = real
+        return rc, buf.getvalue()
+
+
+class NowIssueUnaffectedByFactsTest(unittest.TestCase):
+    """The Now-page issue is card warnings only, whatever the facts check finds."""
+
+    def test_drift_never_reaches_the_now_issue(self):
+        f = Fake(pushed="2026-11-03", issue=7); f.count = 170
+        rc, out = run_main(f, ["--issue", "--strict"], as_of="2026-09-01")
+        self.assertEqual(rc, 1)  # the card warnings fail --strict
+        now_writes = [w for w in f.writes if w[0] == "update" and w[1] == 7]
+        self.assertEqual(len(now_writes), 1)
+        self.assertIn("days ago", now_writes[0][2])
+        self.assertNotIn("facts", now_writes[0][2])
+        self.assertNotIn("GitHub says", now_writes[0][2])
+
+    def test_drift_alone_leaves_the_now_issue_clean_and_strict_zero(self):
+        f = Fake(issue=7); f.count = 170
+        rc, out = run_main(f, ["--issue", "--strict"])
         self.assertEqual(rc, 0)
-        self.assertIn("days ago", out)
-        self.assertIn("facts: n: facts.json says 168, GitHub says 170", out)
+        self.assertIn("now-check issue: closed #7", out)
+        self.assertEqual([w[2] for w in f.writes if w[0] == "update"], [g.render([], TODAY, True)])
 
-    def test_matching_counts_add_nothing(self):
-        _, out = self.run_check(Fake(pushed="2026-11-03"))
+    def test_render_and_check_have_no_facts_warnings(self):
+        f = Fake(); f.count = 170
+        self.assertEqual(g.check(page(), f, TODAY), [])
+        self.assertEqual(f.count_calls, [])
+
+    def test_check_without_issue_prints_drift_after_the_card_output(self):
+        f = Fake(pushed="2026-11-03"); f.count = 170
+        rc, out = run_main(f, [], as_of="2026-09-01")
+        self.assertEqual(rc, 0)
+        self.assertLess(out.index("days ago"), out.index("facts: n: facts.json says 168, GitHub says 170"))
+        self.assertNotIn("facts issue", out)
+        self.assertEqual(f.writes, [])
+
+    def test_matching_counts_print_nothing(self):
+        _, out = run_main(Fake(), [])
         self.assertNotIn("facts", out)
 
-    def test_facts_failure_keeps_card_warnings_and_adds_one_skip_line(self):
-        f = Fake(pushed="2026-11-03")
-        f.count = g.ApiError("rate limited")
-        rc, out = self.run_check(f)
-        self.assertEqual(rc, 0)
-        self.assertIn("days ago", out)
-        self.assertEqual(out.count("facts check skipped"), 1)
-        self.assertIn("rate limited", out)
-
-    def test_missing_facts_file_is_also_a_skip_not_a_crash(self):
-        _, out = self.run_check(Fake(pushed="2026-11-03"), facts=False)
-        self.assertIn("days ago", out)
-        self.assertIn("facts check skipped", out)
-
-    def test_public_issue_body_carries_the_drift(self):
-        w = [{"card": None, "kind": "facts", "text": "facts: n: facts.json says 168, GitHub says 170"}]
-        self.assertIn("GitHub says 170", g.render(w, "2026-11-04", public=True))
-
-
-class FactsSkipTest(unittest.TestCase):
-    """R1/R5/R6/R8: a skipped facts check is printed but never counted."""
-
-    def run_main(self, fake, extra=(), as_of="2026-11-04"):
-        with tempfile.TemporaryDirectory() as d:
-            root = pathlib.Path(d)
-            (root / "status").mkdir(); (root / "portfolio").mkdir(); (root / "tools").mkdir()
-            (root / "status" / "index.html").write_text(page(as_of))
-            (root / "tools" / "facts.json").write_text(json.dumps([
-                {"id": "n", "value": 168, "occurrences": [], "source": {"github_search": "q"}}]))
-            real, g.GitHub = g.GitHub, lambda: fake
-            buf = io.StringIO()
-            try:
-                with contextlib.redirect_stdout(buf):
-                    rc = g.main(["--check", "--issue", *extra, "--root", str(root), "--today", "2026-11-04"])
-            finally:
-                g.GitHub = real
-            return rc, buf.getvalue()
-
-    def test_skip_alone_does_not_create_issue_or_fail_strict(self):
+    def test_check_without_issue_prints_skip_line(self):
         f = Fake(); f.count = g.ApiError("rate limited")
-        rc, out = self.run_main(f, ["--strict"])
+        rc, out = run_main(f, [])
         self.assertEqual(rc, 0)
-        self.assertEqual(f.writes, [])
-        self.assertIn("facts check skipped", out)
-        self.assertIn("now-check issue: kept (facts check skipped)", out)  # was "none": R9 prints kept
+        self.assertIn("facts check skipped for n (rate limited)", out)
 
-    def test_skip_alone_leaves_an_existing_issue_untouched(self):
-        # R9/R14: replaces test_skip_alone_closes_an_existing_issue_like_the_clean_path, which asserted the
-        # close that R9 forbids (it made the issue flap closed/open while the facts check was failing).
-        f = Fake(issue=7); f.count = g.ApiError("rate limited")
-        _, out = self.run_main(f)
-        self.assertEqual(f.writes, [])
-        self.assertIn("now-check issue: kept (facts check skipped)", out)
 
-    def test_skip_alone_with_no_issue_creates_nothing(self):
-        f = Fake(); f.count = g.ApiError("rate limited")
-        _, out = self.run_main(f)
-        self.assertEqual(f.writes, [])
-        self.assertIn("now-check issue: kept (facts check skipped)", out)
+class FactsIssueTest(unittest.TestCase):
+    def test_creates_on_drift(self):
+        f = Fake(); f.count = 170
+        _, out = run_main(f, ["--issue"])
+        self.assertIn("facts issue: created", out)
+        self.assertEqual(f.writes[0][0], "create_facts")
+        body = f.writes[0][1]
+        self.assertIn("n: facts.json says 168, GitHub says 170", body)
+        self.assertIn("Update tools/facts.json and the pages it lists.", body)
+        self.assertNotIn("Not checked", body)
 
-    def test_clean_run_without_skip_still_closes(self):
-        f = Fake(issue=7)
-        _, out = self.run_main(f)
-        self.assertEqual(f.writes, [("update", 7, g.render([], "2026-11-04", True), True)])
-        self.assertIn("closed #7", out)
-
-    def test_skip_with_card_warning_updates_existing_issue(self):
-        f = Fake(pushed="2026-11-03", issue=7); f.count = g.ApiError("rate limited")
-        _, out = self.run_main(f, as_of="2026-09-01")
-        self.assertEqual(f.writes[0][:2], ("update", 7))
+    def test_updates_on_drift(self):
+        f = Fake(facts_issue=9); f.count = 170
+        _, out = run_main(f, ["--issue"])
+        self.assertIn("facts issue: updated #9", out)
+        self.assertEqual(f.writes[0][:2], ("update", 9))
         self.assertFalse(f.writes[0][3])
 
-    def test_partial_failure_keeps_drift_and_names_failed_fact(self):
-        facts = [{"id": "one", "value": 1, "occurrences": [], "source": {"github_search": "q1"}},
-                 {"id": "two", "value": 2, "occurrences": [], "source": {"github_search": "q2"}}]
+    def test_closes_on_clean(self):
+        f = Fake(facts_issue=9)
+        _, out = run_main(f, ["--issue"])
+        self.assertIn("facts issue: closed #9", out)
+        self.assertEqual(f.writes, [("update", 9, f"All sourced facts match GitHub as of {TODAY}.", True)])
+
+    def test_clean_with_no_issue_does_nothing(self):
+        f = Fake()
+        _, out = run_main(f, ["--issue"])
+        self.assertIn("facts issue: none", out)
+        self.assertEqual(f.writes, [])
+
+    def test_skip_only_leaves_the_issue_untouched(self):
+        f = Fake(facts_issue=9); f.count = g.ApiError("rate limited")
+        _, out = run_main(f, ["--issue"])
+        self.assertEqual(f.writes, [])
+        self.assertEqual(f.facts_lookups, 0)
+        self.assertIn("facts issue: kept (facts check skipped for n)", out)
+
+    def test_drift_plus_partial_failure_updates_with_a_not_checked_line(self):
         class F2(Fake):
             def search_count(self, q):
                 if q == "q2":
                     raise g.ApiError("rate limited")
                 return 5
-        with tempfile.TemporaryDirectory() as d:
-            root = pathlib.Path(d); (root / "tools").mkdir()
-            (root / "tools" / "facts.json").write_text(json.dumps(facts))
-            ws = g.fact_warnings(F2(), root)
-        self.assertEqual([w["kind"] for w in ws], ["facts", "facts-skipped"])
-        self.assertIn("one: facts.json says 1, GitHub says 5", ws[0]["text"])
-        self.assertIn("skipped for two", ws[1]["text"])
-        self.assertIn("rate limited", ws[1]["text"])
+        f = F2(facts_issue=9)
+        _, out = run_main(f, ["--issue"], facts=FACTS_TWO)
+        self.assertIn("facts issue: updated #9", out)
+        body = f.writes[0][2]
+        self.assertIn("one: facts.json says 1, GitHub says 5", body)
+        self.assertIn("Not checked this run: two (rate limited)", body)
 
-    def test_skip_never_reaches_the_public_body(self):
-        f = Fake(pushed="2026-11-03", issue=7); f.count = g.ApiError("rate limited")
-        self.run_main(f, as_of="2026-09-01")
-        self.assertEqual(len(f.writes), 1)
-        self.assertNotIn("skipped", f.writes[0][2])
-        self.assertIn("days ago", f.writes[0][2])
+    def test_a_failed_issue_lookup_writes_nothing(self):
+        f = Fake(fail_facts_find=True); f.count = 170
+        _, out = run_main(f, ["--issue"])
+        self.assertEqual(f.writes, [])
+        self.assertIn("facts check: skipped (lookup failed)", out)
 
-    def test_real_drift_still_creates_issue_and_fails_strict(self):
-        f = Fake(); f.count = 170
-        rc, _ = self.run_main(f, ["--strict"])
-        self.assertEqual(rc, 1)
-        self.assertEqual(f.writes[0][0], "create")
 
-    def test_broken_check_facts_loader_keeps_card_warnings(self):
+class StopOnErrorTest(unittest.TestCase):
+    def test_gen_now_stops_after_the_first_failure(self):
+        f = Fake(); f.count = g.ApiError("rate limited")
+        _, out = run_main(f, [], facts=FACTS_TWO)
+        self.assertEqual(f.count_calls, ["q1"])
+        self.assertIn("facts check skipped for one, two (rate limited)", out)
+
+
+class FactsPartRobustTest(unittest.TestCase):
+    def test_loader_exception_leaves_the_now_sync_working(self):
         real = g.importlib.util.spec_from_file_location
         def boom(*a, **k):
             raise SyntaxError("bad check-facts.py")
         g.importlib.util.spec_from_file_location = boom
         try:
-            rc, out = self.run_main(Fake(pushed="2026-11-03"), as_of="2026-09-01")
+            f = Fake(pushed="2026-11-03", issue=7)
+            rc, out = run_main(f, ["--issue", "--strict"], as_of="2026-09-01")
         finally:
             g.importlib.util.spec_from_file_location = real
-        self.assertEqual(rc, 0)
+        self.assertEqual(rc, 1)
         self.assertIn("days ago", out)
-        self.assertIn("facts check skipped", out)
+        self.assertIn("now-check issue: updated #7", out)
+        self.assertIn("facts check: skipped (bad check-facts.py)", out)
+        self.assertEqual(len(f.writes), 1)
 
-    def test_header_for_facts_only_points_at_facts_json(self):
-        w = [{"card": None, "kind": "facts", "text": "facts: n: facts.json says 168, GitHub says 170"}]
-        out = g.render(w, "2026-11-04", public=True)
-        self.assertIn("tools/facts.json", out)
-        self.assertNotIn("update a card's text", out)
-
-    def test_header_count_ignores_skip_lines(self):
-        w = [{"card": "terse", "kind": "age", "text": "terse: old"},
-             {"card": None, "kind": "facts-skipped", "text": "facts check skipped (x)"}]
-        out = g.render(w, "2026-11-04", public=False)
-        self.assertIn("1 warning(s)", out)
-        self.assertIn("facts check skipped (x)", out)
-
-    def test_mixed_header_names_cards_and_facts(self):
-        w = [{"card": "terse", "kind": "age", "text": "terse: old"},
-             {"card": None, "kind": "facts", "text": "facts: n: x"}]
-        head = g.render(w, "2026-11-04", public=True).splitlines()[0]
-        self.assertIn("data-as-of", head)
-        self.assertIn("tools/facts.json", head)
-
-    def test_header_with_card_warnings_is_unchanged(self):
-        w = [{"card": "terse", "kind": "age", "text": "terse: old"},
-             {"card": None, "kind": "facts", "text": "facts: n: x"}]
-        self.assertIn("update a card's text and its data-as-of date", g.render(w, "2026-11-04", public=False))
+    def test_missing_facts_file_is_a_printed_line_not_a_crash(self):
+        f = Fake(pushed="2026-11-03", issue=7)
+        rc, out = run_main(f, ["--issue"], as_of="2026-09-01", facts=None)
+        self.assertEqual(rc, 0)
+        self.assertIn("now-check issue: updated #7", out)
+        self.assertIn("facts check: skipped", out)
 
 
 class SearchCountTest(unittest.TestCase):
-    def test_incomplete_results_raise(self):
-        real, g.gh = g.gh, lambda *a, **k: {"total_count": 7, "incomplete_results": True, "items": []}
+    def count_with(self, response):
+        real, g.gh = g.gh, lambda *a, **k: response
         try:
-            with self.assertRaises(g.ApiError):
-                g.GitHub().search_count("q")
+            return g.GitHub().search_count("q")
         finally:
             g.gh = real
 
+    def test_incomplete_results_raise(self):
+        with self.assertRaises(g.ApiError):
+            self.count_with({"total_count": 7, "incomplete_results": True, "items": []})
+
     def test_search_count_returns_total_count(self):
-        real, g.gh = g.gh, lambda *a, **k: {"total_count": 7, "items": []}
-        try:
-            self.assertEqual(g.GitHub().search_count("q"), 7)
-        finally:
-            g.gh = real
+        self.assertEqual(self.count_with({"total_count": 7, "items": []}), 7)
+
+    def test_none_or_non_dict_response_raises_a_clear_error(self):
+        for bad in (None, [], "x"):
+            with self.assertRaisesRegex(g.ApiError, "no total_count"):
+                self.count_with(bad)
+
+    def test_missing_total_count_raises_a_clear_error(self):
+        with self.assertRaisesRegex(g.ApiError, "no total_count"):
+            self.count_with({"items": []})
+        with self.assertRaisesRegex(g.ApiError, "no total_count"):
+            self.count_with({"total_count": None})
 
 
 class FactsTest(unittest.TestCase):
