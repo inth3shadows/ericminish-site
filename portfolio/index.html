@@ -8,7 +8,7 @@
   <link rel="preload" href="/assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/azeret-mono.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="alternate" type="application/atom+xml" title="Eric Minish — Writing" href="/writing/feed.xml">
-  <link rel="stylesheet" href="/assets/site.css?v=1ccac2a2">
+  <link rel="stylesheet" href="/assets/site.css?v=b250ac0d">
   <link rel="canonical" href="https://www.ericminish.com/portfolio/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Eric Minish">
@@ -35,11 +35,8 @@
         </span>
       </a>
       <nav class="site-nav" aria-label="Primary">
-        <a href="/">Home</a>
         <a href="/portfolio/" aria-current="page">Portfolio</a>
         <a href="/writing/">Writing</a>
-        <a href="/homelab/">Homelab</a>
-        <a href="/status/">Now</a>
         <a href="/about/">About</a>
         <a href="/resume/">Resume</a>
         <a href="/contact/">Contact</a>
@@ -59,11 +56,27 @@
     </section>
 
     <section class="section">
-      <div class="section-head"><div><h2>Case studies</h2></div></div>
-      <p class="fine" style="margin:-4px 0 16px">Each title opens the full case study; expand Details for the longer summary and repository layout.</p>
-      <div class="node-group">
-        <p class="node-group-label">Agent infrastructure</p>
-        <div class="nodes">
+      <div class="section-head"><div><h2>Selected work</h2></div></div>
+      <p class="fine" style="margin:-4px 0 16px">Each title opens the full case study. The images are tool output from 5 December 2026, and each caption says what was left out; expand Details for the longer summary and repository layout.</p>
+      <div class="nodes nodes-wide">
+        <article class="node node-card">
+          <div class="node-card-head">
+            <h3 class="node-name"><a href="/portfolio/codegraph/">codegraph correctness</a></h3>
+            <span class="node-spec">143 issues filed, 17 PRs merged</span>
+            <span class="node-state">open</span>
+          </div>
+          <p class="node-blurb">Checks an open-source call-graph tool against compiler type checkers and fresh index replays, reporting reproducible defects upstream. <a class="node-read" href="/portfolio/codegraph/">Case study</a></p>
+          <figure class="shot">
+            <a href="/assets/shots/codegraph.webp?v=00bcf0d0"><img src="/assets/shots/codegraph.webp?v=00bcf0d0" width="860" height="356" alt="GitHub issue list for colbymchenry/codegraph showing four issues I filed, numbers 3448, 3447, 3446 and 3445, each about a call linked to the wrong place in Go or Python code, all closed as completed." loading="lazy" decoding="async"></a>
+            <figcaption>Four of the issues I filed, closed as fixed, as GitHub listed them on 5 December 2026.</figcaption>
+          </figure>
+          <details class="node-more">
+            <summary>Details</summary>
+            <div class="node-detail">
+              <p>Checks codegraph, an open-source code-intelligence tool, against compiler type checkers and against freshly built indexes, and reports the differences upstream. The checks are public as graph-assay. 143 issues filed, 130 closed, and 17 of my pull requests merged. A replay of 2,979 index updates found 12 places where the updated index differed from a fresh one.</p>
+            </div>
+          </details>
+        </article>
         <article class="node node-card">
           <div class="node-card-head">
             <h3 class="node-name"><a href="/portfolio/terse/">terse</a></h3>
@@ -71,6 +84,10 @@
             <span class="node-state">open</span>
           </div>
           <p class="node-blurb">Lossless compression proxy in front of MCP tool servers that forwards the original unchanged unless exact decoding is proven. <a class="node-read" href="/portfolio/terse/">Case study</a></p>
+          <figure class="shot">
+            <a href="/assets/shots/terse.webp?v=a3c42569"><img src="/assets/shots/terse.webp?v=a3c42569" width="860" height="214" alt="Terminal: terse gate on ten GitHub issues reports round-trip lossless PASS and cl100k tokens 17189 to 11750, 31.6% saved." loading="lazy" decoding="async"></a>
+            <figcaption>A run on 5 December 2026 on ten issues from terse&rsquo;s own repository: 17,189 tokens down to 11,750, and the round trip restores the exact original. Smaller payloads save less than the 59% best case.</figcaption>
+          </figure>
           <details class="node-more">
             <summary>Details</summary>
             <div class="node-detail">
@@ -90,11 +107,33 @@ VERIFY.md             how to check the claims</code></pre>
         </article>
         <article class="node node-card">
           <div class="node-card-head">
+            <h3 class="node-name"><a href="/portfolio/flight-recorder/">flight-recorder</a></h3>
+            <span class="node-spec">11,179 sessions scored</span>
+            <span class="node-state">private</span>
+          </div>
+          <p class="node-blurb">Scores coding-agent sessions on transcript cost and seven-day git code survival with 95% confidence intervals. <a class="node-read" href="/portfolio/flight-recorder/">Case study</a></p>
+          <figure class="shot">
+            <a href="/assets/shots/flight-recorder.webp?v=7e0e38a6"><img src="/assets/shots/flight-recorder.webp?v=7e0e38a6" width="860" height="256" alt="Terminal: flight-recorder model comparison for one cohort. Code survival: claude-sonnet-5 0.861, claude-opus-5 0.801, claude-opus-4-8 0.797, claude-opus-5-5 0.793. Thousands of tokens per session range from 251 to 402." loading="lazy" decoding="async"></a>
+            <figcaption>Four models on large changes in the RunEcho repository over 90 days: the share of each session&rsquo;s code still in the repository, and thousands of tokens per session, each with a 95% interval. The report&rsquo;s other three measures are left out.</figcaption>
+          </figure>
+          <details class="node-more">
+            <summary>Details</summary>
+            <div class="node-detail">
+              <p>Scores each coding-agent session on two things, kept separate: what it cost, from the transcript, and how much of its code was still in the repository when it was last scored, from git. A session is re-scored until it is seven days old. It has scored 11,179 sessions. Every average comes with a 95% confidence interval (a range that shows how precise the average is), and models are compared only on similar work, so a hard repository does not make a model look weak.</p>
+            </div>
+          </details>
+        </article>
+        <article class="node node-card">
+          <div class="node-card-head">
             <h3 class="node-name"><a href="/portfolio/runecho/">RunEcho</a></h3>
             <span class="node-spec">~12 ms · 0 tokens</span>
             <span class="node-state">open</span>
           </div>
           <p class="node-blurb">Pre-edit hook in Go that checks agent edits against declared repository symbols with no model or network call. <a class="node-read" href="/portfolio/runecho/">Case study</a></p>
+          <figure class="shot">
+            <a href="/assets/shots/runecho.webp?v=a611769f"><img src="/assets/shots/runecho.webp?v=a611769f" width="860" height="235" alt="Terminal: runecho-guard reports a violation for replace_blok on line 117 and suggests replace_block; the other four checks pass." loading="lazy" decoding="async"></a>
+            <figcaption>A check run on 5 December 2026 on this site&rsquo;s build script with one call misspelled. RunEcho names the missing function and the one that exists.</figcaption>
+          </figure>
           <details class="node-more">
             <summary>Details</summary>
             <div class="node-detail">
@@ -114,168 +153,15 @@ docs/                 architecture and the scope statement</code></pre>
         </article>
         <article class="node node-card">
           <div class="node-card-head">
-            <h3 class="node-name"><a href="/portfolio/testgraph/">testgraph</a></h3>
-            <span class="node-spec">names journeys at risk</span>
-            <span class="node-state">open</span>
-          </div>
-          <p class="node-blurb">Walks a static call graph backwards from a diff to list the user journeys at risk without prior test coverage data. <a class="node-read" href="/portfolio/testgraph/">Case study</a></p>
-          <details class="node-more">
-            <summary>Details</summary>
-            <div class="node-detail">
-              <p>Given a diff (a set of line changes to the code), it answers which user journeys (user-facing flows through a product, such as &ldquo;claimant submits a signed form&rdquo;) the change could have broken, and in what order to test them. Test-impact tools usually answer with a list of tests, and they need coverage data (a record of which code each test ran) from a previous run. testgraph walks a static call graph (a map of which code calls which) backwards from the changed lines, so it works on a repo that has never run its test suite. It is tuned to catch every journey that broke, so it will sometimes flag one that turned out fine.</p>
-              <div class="tree">
-                <div class="tree-head"><span>testgraph</span><span>a4baa9a · 68 files</span></div>
-                <pre><code>testgraph/            graph traversal, integrity guard, registry, CLI
-harness/              accuracy, selectivity and seeded-mutation evals
-hooks/                the pre-push hook that runs it on every push
-journeys/             three hand-authored journey registries
-maps/                 generated symbol to journey maps
-skills/               the agent skill that reads a map pre-commit</code></pre>
-                <p class="tree-note">Generated automatically from the repository. <a href="https://github.com/inth3shadows/testgraph">Browse it</a>.</p>
-              </div>
-            </div>
-          </details>
-        </article>
-        <article class="node node-card">
-          <div class="node-card-head">
-            <h3 class="node-name"><a href="/portfolio/harness/">harness</a></h3>
-            <span class="node-spec">4 mechanical checks</span>
-            <span class="node-state">private</span>
-          </div>
-          <p class="node-blurb">Fixed-rule verification gate and role runtime for coding agents where no model judges the diff and nothing auto-commits. <a class="node-read" href="/portfolio/harness/">Case study</a></p>
-          <details class="node-more">
-            <summary>Details</summary>
-            <div class="node-detail">
-              <p>A harness for coding agents, built for a single developer, in two parts. The first is a gate that gives a fixed-rule verdict on a code change. It runs four checks that keep no state: the test suite, a symbol contract (which fails when a change leaves its declared scope or removes a symbol without opting in), a scan for staged secrets, and a scan for reachable vulnerabilities (ones the project&rsquo;s code can trigger, as opposed to ones that are only listed). A pass leaves the branch for a human to commit. Nothing is committed automatically, and no language model makes the judgment. The second part is a runtime that assigns a model to each role (consult, scout, builder, reviewer or scribe) and runs the loop of request, tool call and result against read-only tools. It cannot yet edit files or run commands.</p>
-            </div>
-          </details>
-        </article>
-        </div>
-      </div>
-      <div class="node-group">
-        <p class="node-group-label">Measurement</p>
-        <div class="nodes">
-        <article class="node node-card">
-          <div class="node-card-head">
-            <h3 class="node-name"><a href="/portfolio/modelbench/">modelbench</a></h3>
-            <span class="node-spec">cost per solved task</span>
-            <span class="node-state">private</span>
-          </div>
-          <p class="node-blurb">Replays bug-fix commits from my repositories three times per model and scores each tier on cost per solved task. <a class="node-read" href="/portfolio/modelbench/">Case study</a></p>
-          <details class="node-more">
-            <summary>Details</summary>
-            <div class="node-detail">
-              <p>A personal benchmark that takes bug-fix commits from my own repositories and replays them against lower-cost models, three times per model by default, so a gap between two models can be told apart from noise. Its headline figure is cost per solved task. In one comparison of fifteen tasks, the small tier (Claude Haiku) solved 10 at $0.51 per solved task, and the large tier (Claude Opus) solved 15 at $2.09. It also publishes its own corrections: one defective task had made all three tiers look worse than they were, and four published claims were corrected.</p>
-            </div>
-          </details>
-        </article>
-        <article class="node node-card">
-          <div class="node-card-head">
-            <h3 class="node-name"><a href="/portfolio/flight-recorder/">flight-recorder</a></h3>
-            <span class="node-spec">11,179 sessions scored</span>
-            <span class="node-state">private</span>
-          </div>
-          <p class="node-blurb">Scores coding-agent sessions on transcript cost and seven-day git code survival with 95% confidence intervals. <a class="node-read" href="/portfolio/flight-recorder/">Case study</a></p>
-          <details class="node-more">
-            <summary>Details</summary>
-            <div class="node-detail">
-              <p>Scores each coding-agent session on two things, kept separate: what it cost, from the transcript, and how much of its code was still in the repository when it was last scored, from git. A session is re-scored until it is seven days old. It has scored 11,179 sessions. Every average comes with a 95% confidence interval (a range that shows how precise the average is), and models are compared only on similar work, so a hard repository does not make a model look weak.</p>
-            </div>
-          </details>
-        </article>
-        <article class="node node-card">
-          <div class="node-card-head">
-            <h3 class="node-name"><a href="/portfolio/lodestone/">Lodestone</a></h3>
-            <span class="node-spec">5 of 10 at full scale</span>
-            <span class="node-state">open</span>
-          </div>
-          <p class="node-blurb">Local hybrid retrieval over 57,562 note chunks, published with the full-scale evaluation showing where semantic search lost to keyword search. <a class="node-read" href="/portfolio/lodestone/">Case study</a></p>
-          <details class="node-more">
-            <summary>Details</summary>
-            <div class="node-detail">
-              <p>Local retrieval over my own notes: Claude Code session transcripts, a ChatGPT export, planning documents and repository markdown. The notes are split into chunks (short passages of text). Semantic search (matching by meaning) beat keyword search on a 1,222-chunk development set and lost to it on the full collection of 57,562 chunks, and the write-up starts with that result. On the development set&rsquo;s seven paraphrased questions, semantic search scored 0.731 nDCG@10 (a ranking score, higher is better) against 0.436 for keyword search. On ten test questions asked against the full collection, the default setup returned something useful in its top three results for five. The experiment set a kill gate in advance (a stated condition for stopping the project). The re-ranker passed it, so the project continued. It also used negative controls (cases where the right answer is known to be nothing) and blind judging of pooled results, where results are graded without the judge knowing which method returned them.</p>
-            </div>
-          </details>
-        </article>
-        </div>
-      </div>
-      <div class="node-group">
-        <p class="node-group-label">Data and operations</p>
-        <div class="nodes">
-        <article class="node node-card">
-          <div class="node-card-head">
-            <h3 class="node-name"><a href="/portfolio/frostline/">Frostline</a></h3>
-            <span class="node-spec">50,083 well records</span>
-            <span class="node-state">open</span>
-          </div>
-          <p class="node-blurb">Spatial models over public Michigan well records, including dropping a promising target after a depth baseline exposed it as redundant. <a class="node-read" href="/portfolio/frostline/">Case study</a></p>
-          <details class="node-more">
-            <summary>Details</summary>
-            <div class="node-detail">
-              <p>Spatial models over the public Michigan well record. Depth is predictable from location because nearby wells have similar depths. Moran&rsquo;s I measures how strongly nearby wells resemble each other: near 0 means no spatial pattern, and higher values mean a stronger one. It is 0.393 for depth and 0.089 for yield. The aquifer interval (the top and bottom depths of the water-bearing layer) looked like a promising target and was dropped: against a baseline computed from well depth, it was about 96% a restatement of depth.</p>
-              <div class="tree">
-                <div class="tree-head"><span>frostline</span><span>8ef8a4d · 145 files</span></div>
-                <pre><code>template/scripts/     the Track B pipeline — export, backtest,
-                      calibration audit, brief generation
-template/src/         the estimator surface itself
-plans/                the planning record, including the
-                      negative results that closed a line of work
-docs/                 architecture
-site/                 the public build</code></pre>
-                <p class="tree-note">Generated from the repository. Two directories are withheld: the lead and outreach trees hold live business data.</p>
-              </div>
-            </div>
-          </details>
-        </article>
-        <article class="node node-card">
-          <div class="node-card-head">
-            <h3 class="node-name"><a href="/portfolio/origin-sentinel/">Origin Sentinel</a></h3>
-            <span class="node-spec">report-only, repairs staged</span>
-            <span class="node-state">open</span>
-          </div>
-          <p class="node-blurb">Detects services down behind a healthy Cloudflare tunnel edge and stages repair actions without applying them automatically. <a class="node-read" href="/portfolio/origin-sentinel/">Case study</a></p>
-          <details class="node-more">
-            <summary>Details</summary>
-            <div class="node-detail">
-              <p>Checks the health of services reached through a tunnel (a Cloudflare connection that exposes a machine without opening ports). It catches the failure where the public edge looks healthy but the service behind it is down. It runs report-only: it proposes the fix for a stale origin and applies none. Repairs stay switched off until its classifications have held up in the field.</p>
-            </div>
-          </details>
-        </article>
-        <article class="node node-card">
-          <div class="node-card-head">
-            <h3 class="node-name"><a href="/portfolio/llm-gateway/">Multi-provider LLM gateway</a></h3>
-            <span class="node-spec">cost tracked against a budget</span>
-            <span class="node-state">open</span>
-          </div>
-          <p class="node-blurb">Routes coding agents across multiple LLM providers by task while tracking spend against a budget and pulling keys from a secret broker. <a class="node-read" href="/portfolio/llm-gateway/">Case study</a></p>
-          <details class="node-more">
-            <summary>Details</summary>
-            <div class="node-detail">
-              <p>Routes one coding agent across several large language model (LLM) providers by task, and tracks cost against a budget as it accrues. Secrets are kept out of the environment: keys are pulled from a secret broker at process start and held only in memory.</p>
-            </div>
-          </details>
-        </article>
-        <article class="node node-card">
-          <div class="node-card-head">
-            <h3 class="node-name"><a href="/portfolio/knowledge-base/">Knowledge base for agents</a></h3>
-            <span class="node-spec">92.0% of 238 proposals accepted</span>
-            <span class="node-state">private</span>
-          </div>
-          <p class="node-blurb">Shared long-term memory for coding agents where every proposed entry passes an independent AI reviewer before storage. <a class="node-read" href="/portfolio/knowledge-base/">Case study</a></p>
-          <details class="node-more">
-            <summary>Details</summary>
-            <div class="node-detail">
-              <p>Long-term memory for my coding agents. Agents can only propose a fact; an AI reviewer approves, edits or rejects each proposal before it is stored. Over the last 30 days the reviewer accepted 92.0% of 238 decided proposals. On hand-built vague rules it caught 63.0% of the short ones and 27.8% of the long ones, and the write-up measures that weakness alongside the search quality.</p>
-            </div>
-          </details>
-        </article>
-        <article class="node node-card">
-          <div class="node-card-head">
             <h3 class="node-name"><a href="/portfolio/secret-broker/">secret-broker</a></h3>
             <span class="node-spec">2,568 receipts, chain intact</span>
             <span class="node-state">private</span>
           </div>
           <p class="node-blurb">Local MCP server that executes credentialed calls on an agent&rsquo;s behalf without revealing secret values, logging hash-chained receipts. <a class="node-read" href="/portfolio/secret-broker/">Case study</a></p>
+          <figure class="shot">
+            <a href="/assets/shots/secret-broker.webp?v=c7e7fd3e"><img src="/assets/shots/secret-broker.webp?v=c7e7fd3e" width="860" height="193" alt="Terminal: secret-broker audit verify returns chain_length 2983, first_bad_receipt_id null, ok true. The redaction self-test reports leaked false, with 3 probe values redacted." loading="lazy" decoding="async"></a>
+            <figcaption>Run on 5 December 2026. The chain has grown to 2,983 receipts since the 2,568 counted on 3 November and still checks out, and the redaction self-test reports no leak. Only the redaction part of the health report is shown.</figcaption>
+          </figure>
           <details class="node-more">
             <summary>Details</summary>
             <div class="node-detail">
@@ -283,22 +169,29 @@ site/                 the public build</code></pre>
             </div>
           </details>
         </article>
-        <article class="node node-card">
-          <div class="node-card-head">
-            <h3 class="node-name"><a href="/portfolio/codegraph/">codegraph correctness</a></h3>
-            <span class="node-spec">143 issues filed, 17 PRs merged</span>
-            <span class="node-state">open</span>
-          </div>
-          <p class="node-blurb">Checks an open-source call-graph tool against compiler type checkers and fresh index replays, reporting reproducible defects upstream. <a class="node-read" href="/portfolio/codegraph/">Case study</a></p>
-          <details class="node-more">
-            <summary>Details</summary>
-            <div class="node-detail">
-              <p>Checks codegraph, an open-source code-intelligence tool, against compiler type checkers and against freshly built indexes, and reports the differences upstream. The checks are public as graph-assay. 143 issues filed, 130 closed, and 17 of my pull requests merged. A replay of 2,979 index updates found 12 places where the updated index differed from a fresh one.</p>
-            </div>
-          </details>
-        </article>
-        </div>
       </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><div><h2>Other case studies</h2></div></div>
+      <ul class="node-list">
+        <li><a href="/portfolio/testgraph/">testgraph</a> <span class="node-spec">names journeys at risk</span>
+          <p>Walks a static call graph backwards from a diff to list the user journeys at risk without prior test coverage data.</p></li>
+        <li><a href="/portfolio/harness/">harness</a> <span class="node-spec">4 mechanical checks</span>
+          <p>Fixed-rule verification gate and role runtime for coding agents where no model judges the diff and nothing auto-commits.</p></li>
+        <li><a href="/portfolio/modelbench/">modelbench</a> <span class="node-spec">cost per solved task</span>
+          <p>Replays bug-fix commits from my repositories three times per model and scores each tier on cost per solved task.</p></li>
+        <li><a href="/portfolio/lodestone/">Lodestone</a> <span class="node-spec">5 of 10 at full scale</span>
+          <p>Local hybrid retrieval over 57,562 note chunks, published with the full-scale evaluation showing where semantic search lost to keyword search.</p></li>
+        <li><a href="/portfolio/frostline/">Frostline</a> <span class="node-spec">50,083 well records</span>
+          <p>Spatial models over public Michigan well records, including dropping a promising target after a depth baseline exposed it as redundant.</p></li>
+        <li><a href="/portfolio/origin-sentinel/">Origin Sentinel</a> <span class="node-spec">report-only, repairs staged</span>
+          <p>Detects services down behind a healthy Cloudflare tunnel edge and stages repair actions without applying them automatically.</p></li>
+        <li><a href="/portfolio/llm-gateway/">Multi-provider LLM gateway</a> <span class="node-spec">cost tracked against a budget</span>
+          <p>Routes coding agents across multiple LLM providers by task while tracking spend against a budget and pulling keys from a secret broker.</p></li>
+        <li><a href="/portfolio/knowledge-base/">Knowledge base for agents</a> <span class="node-spec">92.0% of 238 proposals accepted</span>
+          <p>Shared long-term memory for coding agents where every proposed entry passes an independent AI reviewer before storage.</p></li>
+      </ul>
     </section>
 
     <section class="section">
@@ -542,8 +435,8 @@ site/                 the public build</code></pre>
       <div class="footer-links">
         <a href="/homelab/">Homelab</a>
         <a href="/contact/">Contact</a>
-      
         <a href="https://github.com/inth3shadows">GitHub</a>
+        <a href="/status/">Now</a>
       </div>
     </div>
   </footer>

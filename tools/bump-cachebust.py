@@ -9,7 +9,9 @@ with the stylesheet and with the header mark.
 import hashlib, pathlib, re, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
-ASSETS = ["site.css", "mark.svg", "favicon.svg", "og.png"]
+ASSETS = ["site.css", "mark.svg", "favicon.svg", "og.png",
+          "shots/codegraph.webp", "shots/terse.webp", "shots/flight-recorder.webp",
+          "shots/runecho.webp", "shots/secret-broker.webp"]
 
 tags = {name: hashlib.sha256((root / "assets" / name).read_bytes()).hexdigest()[:8] for name in ASSETS}
 
