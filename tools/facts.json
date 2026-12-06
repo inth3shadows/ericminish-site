@@ -1,8 +1,8 @@
 [
  {
   "id": "codegraph-issues-filed",
-  "value": 143,
-  "note": "Issues I filed upstream on colbymchenry/codegraph; verified via GitHub API on 2026-11-27.",
+  "value": 168,
+  "note": "Issues I filed upstream on colbymchenry/codegraph; verified via GitHub API on 2026-12-06.",
   "occurrences": [
    {
     "file": "index.html",
@@ -28,8 +28,8 @@
  },
  {
   "id": "codegraph-issues-closed-completed",
-  "value": 125,
-  "note": "Closed-as-completed issues; verified via GitHub API on 2026-11-27.",
+  "value": 138,
+  "note": "Closed-as-completed issues; verified via GitHub API on 2026-12-06.",
   "occurrences": [
    {
     "file": "portfolio/codegraph/index.html",
@@ -39,8 +39,8 @@
  },
  {
   "id": "codegraph-issues-closed",
-  "value": 130,
-  "note": "All closed issues (125 completed, 3 duplicates, 2 not planned); verified via GitHub API on 2026-11-27.",
+  "value": 143,
+  "note": "All closed issues (138 completed, 3 duplicates, 2 not planned); verified via GitHub API on 2026-12-06.",
   "occurrences": [
    {
     "file": "index.html",
@@ -60,14 +60,14 @@
    },
    {
     "file": "resume/index.html",
-    "pattern": "\\(([\\d,]+) closed as of November 2026\\)"
+    "pattern": "\\(([\\d,]+) closed as of December 2026\\)"
    }
   ]
  },
  {
   "id": "codegraph-prs-merged",
   "value": 17,
-  "note": "My pull requests merged upstream, verified via GitHub API on 2026-11-27 (not the Now card's 30-day count).",
+  "note": "My pull requests merged upstream, verified via GitHub API on 2026-12-06 (not the Now card's 30-day count).",
   "occurrences": [
    {
     "file": "index.html",
@@ -83,7 +83,7 @@
    },
    {
     "file": "portfolio/codegraph/index.html",
-    "pattern": "Of my 41 pull requests, ([\\d,]+) were merged"
+    "pattern": "Of my [\\d,]+ pull requests, ([\\d,]+) were merged"
    },
    {
     "file": "resume/index.html",

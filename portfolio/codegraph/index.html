@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>codegraph — case study | Eric Minish</title>
-  <meta name="description" content="Case study: checking codegraph, an open-source code-intelligence tool, against compiler type checkers and against fresh indexes. 143 issues filed upstream, 130 closed, 17 pull requests merged; the test tooling is public as graph-assay.">
+  <meta name="description" content="Case study: checking codegraph, an open-source code-intelligence tool, against compiler type checkers and against fresh indexes. 168 issues filed upstream, 143 closed, 17 pull requests merged; the test tooling is public as graph-assay.">
   <link rel="preload" href="/assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/azeret-mono.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="alternate" type="application/atom+xml" title="Eric Minish — Writing" href="/writing/feed.xml">
@@ -13,14 +13,14 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Eric Minish">
   <meta property="og:title" content="codegraph — Eric Minish">
-  <meta property="og:description" content="Checking a code-intelligence tool's call graph against compilers and fresh indexes: 143 issues filed upstream, 17 pull requests merged.">
+  <meta property="og:description" content="Checking a code-intelligence tool's call graph against compilers and fresh indexes: 168 issues filed upstream, 17 pull requests merged.">
   <meta property="og:url" content="https://www.ericminish.com/portfolio/codegraph/">
   <meta property="og:image" content="https://www.ericminish.com/assets/og.png?v=95936e53">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="codegraph — Eric Minish">
-  <meta name="twitter:description" content="Checking a code-intelligence tool's call graph against compilers and fresh indexes: 143 issues filed upstream, 17 pull requests merged.">
+  <meta name="twitter:description" content="Checking a code-intelligence tool's call graph against compilers and fresh indexes: 168 issues filed upstream, 17 pull requests merged.">
   <meta name="twitter:image" content="https://www.ericminish.com/assets/og.png?v=95936e53">
   <link rel="icon" href="/assets/favicon.svg?v=4d8e0a03" type="image/svg+xml">
 </head>
@@ -50,23 +50,23 @@
         <div class="entry-stamp"><b>Entry 14</b><span>Verification · open source</span><span>2026</span></div>
         <h1>Checking codegraph&rsquo;s call graph against compilers and fresh indexes</h1>
         <p class="lede">
-          codegraph is an open-source tool (MIT licensed, about 78,000 GitHub stars) that indexes a codebase into a call graph, a map of which functions call which, and serves it to coding agents over MCP (Model Context Protocol, the standard way agents call tools). I use it every day and build other tools on it. I wrote test tooling, now public as graph-assay, that compares its graph with independent references, reduced each disagreement to a minimal repro (the smallest code that shows the bug), and filed it upstream, with a fix when I had one.
+          codegraph is an open-source tool (MIT licensed, about 80,000 GitHub stars) that indexes a codebase into a call graph, a map of which functions call which, and serves it to coding agents over MCP (Model Context Protocol, the standard way agents call tools). I use it every day and build other tools on it. I wrote test tooling, now public as graph-assay, that compares its graph with independent references, reduced each disagreement to a minimal repro (the smallest code that shows the bug), and filed it upstream, with a fix when I had one.
         </p>
       </div>
       <aside class="note">
         <p><strong>What it is</strong>: a public fork with fixes for wrong call edges, graph-assay (the test tooling, public since 12 November), and codeshot, a diagram tool built on the graph.</p>
-        <p><strong>Status</strong>: Issues filed starting 26 June 2026. Counts from the GitHub API on 27 November 2026.</p>
+        <p><strong>Status</strong>: Issues filed starting 26 June 2026. Counts from the GitHub API on 6 December 2026.</p>
       </aside>
     </section>
 
     <section class="section">
       <div class="facts">
-        <div><span class="fk">issues filed upstream</span><span class="fv">143</span></div>
-        <div><span class="fk">issues closed</span><span class="fv good">130</span></div>
+        <div><span class="fk">issues filed upstream</span><span class="fv">168</span></div>
+        <div><span class="fk">issues closed</span><span class="fv good">143</span></div>
         <div><span class="fk">my pull requests merged</span><span class="fv good">17</span></div>
         <div><span class="fk">sync replay steps / drifts found</span><span class="fv">2,979 / 12</span></div>
       </div>
-      <p class="fine"><a href="https://github.com/colbymchenry/codegraph/issues?q=author%3Ainth3shadows">Browse all 143 upstream issues</a> · <a href="https://github.com/inth3shadows/graph-assay">graph-assay</a> · <a href="https://github.com/inth3shadows/codegraph">fork</a></p>
+      <p class="fine"><a href="https://github.com/colbymchenry/codegraph/issues?q=author%3Ainth3shadows">Browse all 168 upstream issues</a> · <a href="https://github.com/inth3shadows/graph-assay">graph-assay</a> · <a href="https://github.com/inth3shadows/codegraph">fork</a></p>
     </section>
 
     <section class="section">
@@ -136,13 +136,13 @@
           <tr><td>Fault injection</td><td>2 (<a href="https://github.com/colbymchenry/codegraph/issues/1356">#1356</a>, <a href="https://github.com/colbymchenry/codegraph/issues/1357">#1357</a>)</td><td>both closed as completed</td></tr>
         </table>
       </div>
-      <p class="fine">The table covers 33 of the 143 issues, all on the upstream tracker, colbymchenry/codegraph. Table outcomes are as of 17 November 2026.</p>
+      <p class="fine">The table covers 33 of the 168 issues, all on the upstream tracker, colbymchenry/codegraph. Table outcomes are as of 17 November 2026.</p>
       <div class="prose">
         <p>
-          Of the 143 issues, 130 are closed and 13 are open as of 27 November 2026. Of the closed issues, 125 were completed. I closed 3 as duplicates of my own earlier reports, which got through because my pre-filing check searched by keyword only, and 2 as not planned. Three of the closed issues I closed myself on 4 November because they no longer reproduced on upstream code, each with a note naming the change that most likely fixed it.
+          Of the 168 issues, 143 are closed and 25 are open as of 6 December 2026. Of the closed issues, 138 were completed. I closed 3 as duplicates of my own earlier reports, which got through because my pre-filing check searched by keyword only, and 2 as not planned. Three of the closed issues I closed myself on 4 November because they no longer reproduced on upstream code, each with a note naming the change that most likely fixed it.
         </p>
         <p>
-          Of my 41 pull requests, 17 were merged, 4 are open and 20 were closed without merging as of 27 November 2026. Nine of the unmerged ones were closed by 3 November after the maintainer carried my commits into his own pull requests with my authorship kept, which is how the three sync fixes landed (<a href="https://github.com/colbymchenry/codegraph/pull/3061">#3061</a>, <a href="https://github.com/colbymchenry/codegraph/pull/3062">#3062</a>, <a href="https://github.com/colbymchenry/codegraph/pull/3072">#3072</a>).
+          Of my 49 pull requests, 17 were merged, 4 are open and 28 were closed without merging as of 6 December 2026. Nine of the unmerged ones were closed by 3 November after the maintainer carried my commits into his own pull requests with my authorship kept, which is how the three sync fixes landed (<a href="https://github.com/colbymchenry/codegraph/pull/3061">#3061</a>, <a href="https://github.com/colbymchenry/codegraph/pull/3062">#3062</a>, <a href="https://github.com/colbymchenry/codegraph/pull/3072">#3072</a>).
         </p>
       </div>
     </section>
@@ -157,10 +157,10 @@
           It adds two checks to the three above. Missing-edge mode runs the compiler oracle the other way and lists calls the type checker resolves that the tool never links. Metamorphic checks change a repository in ways that must leave its graph alone, such as adding files nothing imports or shifting every line down, and compare the graphs before and after.
         </p>
         <p>
-          The scoring rules are a versioned spec. The benchmark corpus is eight public repositories pinned to exact commits, registered on 5 November before any of the three held-out repositories was indexed or read. The other five are used while building the scorer, and the held-out three are indexed only for a published run. Each of the 24 oracle rules has a self-test that fails when the rule is switched off. The type checker is sometimes wrong too, so a sample of call sites is labelled blind by two models from different families, with a third breaking ties, to estimate how often the reference itself errs.
+          The scoring rules are a versioned spec. The benchmark corpus is eight public repositories pinned to exact commits, registered on 5 November. The registration said none of the three held-out repositories had been indexed or read; that was not true for two of them, httpx and cobra, as the project&rsquo;s <a href="https://github.com/inth3shadows/graph-assay/blob/main/corpus/ERRATA.md">errata</a> records. The other five are used while building the scorer, and the held-out three are indexed only for a published run. Each of the 24 oracle rules has a self-test that fails when the rule is switched off. The type checker is sometimes wrong too, so a sample of call sites is labelled blind by two models from different families, with a third breaking ties, to estimate how often the reference itself errs.
         </p>
         <p>
-          No benchmark numbers are published yet. Each tool&rsquo;s maintainers see their results first.
+          The first results, for codegraph v1.6.7 and code-graph-rag 0.7.180, were published on 3 December 2026 as <a href="https://github.com/inth3shadows/graph-assay/releases/tag/results-2026-12">results-2026-12</a>. Each tool&rsquo;s maintainers see their results first.
         </p>
       </div>
     </section>
