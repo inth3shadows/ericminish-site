@@ -43,6 +43,10 @@
    {
     "file": "portfolio/codegraph/index.html",
     "pattern": "The table covers \\d+ of the ([\\d,]+) issues"
+   },
+   {
+    "file": "portfolio/index.html",
+    "pattern": "([\\d,]+) issues filed, \\d+ closed"
    }
   ]
  },
@@ -157,6 +161,10 @@
    {
     "file": "portfolio/codegraph/index.html",
     "pattern": "name=\"twitter:description\"[^>]*?upstream, ([\\d,]+) pull requests merged"
+   },
+   {
+    "file": "portfolio/index.html",
+    "pattern": "\\d+ issues filed, ([\\d,]+) PRs merged"
    }
   ]
  },
