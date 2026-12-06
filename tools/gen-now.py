@@ -28,6 +28,9 @@ Warn-only by default: any API failure prints "now-check: skipped" and exits 0,
 so a GitHub outage never blocks a deploy. --strict exits 1 on warnings or
 errors.
 
+--check also appends one warning per tools/facts.json value that differs from its GitHub search count
+(facts with a "source"); if that part fails it adds a single "facts check skipped" line and keeps the rest.
+
 Needs `gh` authenticated as the profile owner.
 With --write it instead fills each card's <!-- auto:start now-KEY --> block with generated facts:
 the last change date, pull requests merged in the last 30 days, and (public repos only) a link to them.
@@ -35,7 +38,7 @@ the last change date, pull requests merged in the last 30 days, and (public repo
 Usage: python tools/gen-now.py --check [--issue] [--strict] [--root DIR] [--today YYYY-MM-DD]
        python tools/gen-now.py --write [--strict] [--root DIR] [--today YYYY-MM-DD]
 """
-import datetime as dt, json, pathlib, re, subprocess, sys, time
+import datetime as dt, importlib.util, json, pathlib, re, subprocess, sys, time
 
 USER = "inth3shadows"
 SITE_REPO = f"{USER}/ericminish-site"
@@ -107,6 +110,11 @@ class GitHub:
                 break
         dates = [((i.get("pull_request") or {}).get("merged_at") or i["closed_at"])[:10] for i in items]
         return total, sorted(zip(dates, [i["title"] for i in items]), reverse=True), items
+
+    def search_count(self, query):
+        """total_count of a GitHub issue/PR search (used for the live fact check)."""
+        d = gh("api", "-X", "GET", "search/issues", "-f", f"q={query}", "-f", "per_page=1")
+        return d["total_count"]
 
     def repo(self, full):
         d = gh("api", f"repos/{full}")
@@ -198,6 +206,21 @@ def check(page_html, api, today, portfolio_text=None):
             warnings.append({"card": None, "kind": "unlisted", "private": False, "repo": full, "count": n,
                              "text": f"{full}: {n} pull requests merged in the last 30 days, and not in the portfolio"})
     return warnings
+
+
+def fact_warnings(api, root):
+    """Warnings for tools/facts.json values that differ from GitHub (see check-facts.py --live).
+
+    A failure here must not lose the card warnings: it becomes one "skipped" warning instead."""
+    try:
+        spec = importlib.util.spec_from_file_location("check_facts", pathlib.Path(__file__).with_name("check-facts.py"))
+        cf = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cf)
+        facts = json.loads((root / "tools" / "facts.json").read_text())
+        lines = cf.live_drift(facts, api.search_count)
+    except (ApiError, OSError, KeyError, ValueError, TypeError, subprocess.TimeoutExpired) as e:
+        return [{"card": None, "kind": "facts", "text": f"facts check skipped ({str(e)[:120] or type(e).__name__})"}]
+    return [{"card": None, "kind": "facts", "text": f"facts: {line}"} for line in lines]
 
 
 def render(warnings, today, public):
@@ -330,6 +353,7 @@ def main(argv):
     api = GitHub()
     try:
         warnings = check(page.read_text(), api, today, portfolio)
+        warnings += fact_warnings(api, root)
         print(render(warnings, today, public=False))
         if "--issue" in argv:
             print(f"now-check issue: {sync_issue(api, warnings, today)}")

@@ -1,5 +1,5 @@
 """Tests for tools/gen-now.py. Run: python3 -m unittest tools/test_gen_now.py"""
-import importlib.util, pathlib, unittest
+import contextlib, importlib.util, io, json, pathlib, tempfile, unittest
 
 spec = importlib.util.spec_from_file_location("gen_now", pathlib.Path(__file__).with_name("gen-now.py"))
 g = importlib.util.module_from_spec(spec)
@@ -21,6 +21,7 @@ class Fake:
     def __init__(self, merged=None, pushed="2026-11-03", issue=None, fail_find=False):
         self.merged = merged or {}  # repo -> [(date, title)]
         self.pushed, self.issue, self.fail_find, self.writes = pushed, issue, fail_find, []
+        self.count = 168  # what search_count returns, or an exception to raise
 
     def merged_prs(self, query, pages=1):
         terms = dict(t.split(":", 1) for t in query.split() if ":" in t)
@@ -31,6 +32,11 @@ class Fake:
             return len(items), [], items
         prs = sorted([p for p in self.merged.get(terms["repo"], []) if p[0] >= since], reverse=True)
         return len(prs), prs, []
+
+    def search_count(self, query):
+        if isinstance(self.count, Exception):
+            raise self.count
+        return self.count
 
     def repo(self, full):
         return {"private": full in PRIVATE, "pushed": self.pushed, "fork": full in FORKS}
@@ -174,6 +180,57 @@ class MainTest(unittest.TestCase):
             self.assertEqual(g.main(["--check", "--strict", "--root", str(root), "--today", "2026-11-04"]), 1)
         finally:
             g.GitHub = real
+
+
+class FactDriftTest(unittest.TestCase):
+    """--check also reports facts.json values that differ from GitHub, without losing the card warnings."""
+
+    def run_check(self, fake, as_of="2026-09-01", facts=True):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            (root / "status").mkdir(); (root / "portfolio").mkdir(); (root / "tools").mkdir()
+            (root / "status" / "index.html").write_text(page(as_of))
+            if facts:
+                (root / "tools" / "facts.json").write_text(json.dumps([
+                    {"id": "n", "value": 168, "occurrences": [], "source": {"github_search": "q"}}]))
+            real, g.GitHub = g.GitHub, lambda: fake
+            buf = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(buf):
+                    rc = g.main(["--check", "--root", str(root), "--today", "2026-11-04"])
+            finally:
+                g.GitHub = real
+            return rc, buf.getvalue()
+
+    def test_drift_line_appears_with_the_card_warnings(self):
+        f = Fake(pushed="2026-11-03")
+        f.count = 170
+        rc, out = self.run_check(f)
+        self.assertEqual(rc, 0)
+        self.assertIn("days ago", out)
+        self.assertIn("facts: n: facts.json says 168, GitHub says 170", out)
+
+    def test_matching_counts_add_nothing(self):
+        _, out = self.run_check(Fake(pushed="2026-11-03"))
+        self.assertNotIn("facts", out)
+
+    def test_facts_failure_keeps_card_warnings_and_adds_one_skip_line(self):
+        f = Fake(pushed="2026-11-03")
+        f.count = g.ApiError("rate limited")
+        rc, out = self.run_check(f)
+        self.assertEqual(rc, 0)
+        self.assertIn("days ago", out)
+        self.assertEqual(out.count("facts check skipped"), 1)
+        self.assertIn("rate limited", out)
+
+    def test_missing_facts_file_is_also_a_skip_not_a_crash(self):
+        _, out = self.run_check(Fake(pushed="2026-11-03"), facts=False)
+        self.assertIn("days ago", out)
+        self.assertIn("facts check skipped", out)
+
+    def test_public_issue_body_carries_the_drift(self):
+        w = [{"card": None, "kind": "facts", "text": "facts: n: facts.json says 168, GitHub says 170"}]
+        self.assertIn("GitHub says 170", g.render(w, "2026-11-04", public=True))
 
 
 class FactsTest(unittest.TestCase):
