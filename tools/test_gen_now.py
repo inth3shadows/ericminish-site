@@ -233,6 +233,86 @@ class FactDriftTest(unittest.TestCase):
         self.assertIn("GitHub says 170", g.render(w, "2026-11-04", public=True))
 
 
+class FactsSkipTest(unittest.TestCase):
+    """R1/R5/R6/R8: a skipped facts check is printed but never counted."""
+
+    def run_main(self, fake, extra=(), as_of="2026-11-04"):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            (root / "status").mkdir(); (root / "portfolio").mkdir(); (root / "tools").mkdir()
+            (root / "status" / "index.html").write_text(page(as_of))
+            (root / "tools" / "facts.json").write_text(json.dumps([
+                {"id": "n", "value": 168, "occurrences": [], "source": {"github_search": "q"}}]))
+            real, g.GitHub = g.GitHub, lambda: fake
+            buf = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(buf):
+                    rc = g.main(["--check", "--issue", *extra, "--root", str(root), "--today", "2026-11-04"])
+            finally:
+                g.GitHub = real
+            return rc, buf.getvalue()
+
+    def test_skip_alone_does_not_create_issue_or_fail_strict(self):
+        f = Fake(); f.count = g.ApiError("rate limited")
+        rc, out = self.run_main(f, ["--strict"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(f.writes, [])
+        self.assertIn("facts check skipped", out)
+        self.assertIn("now-check issue: none", out)
+
+    def test_skip_alone_closes_an_existing_issue_like_the_clean_path(self):
+        f = Fake(issue=7); f.count = g.ApiError("rate limited")
+        _, out = self.run_main(f)
+        self.assertEqual(f.writes, [("update", 7, g.render([], "2026-11-04", True), True)])
+        self.assertIn("closed #7", out)
+
+    def test_skip_never_reaches_the_public_body(self):
+        f = Fake(pushed="2026-11-03", issue=7); f.count = g.ApiError("rate limited")
+        self.run_main(f, as_of="2026-09-01")
+        self.assertEqual(len(f.writes), 1)
+        self.assertNotIn("skipped", f.writes[0][2])
+        self.assertIn("days ago", f.writes[0][2])
+
+    def test_real_drift_still_creates_issue_and_fails_strict(self):
+        f = Fake(); f.count = 170
+        rc, _ = self.run_main(f, ["--strict"])
+        self.assertEqual(rc, 1)
+        self.assertEqual(f.writes[0][0], "create")
+
+    def test_broken_check_facts_loader_keeps_card_warnings(self):
+        real = g.importlib.util.spec_from_file_location
+        def boom(*a, **k):
+            raise SyntaxError("bad check-facts.py")
+        g.importlib.util.spec_from_file_location = boom
+        try:
+            rc, out = self.run_main(Fake(pushed="2026-11-03"), as_of="2026-09-01")
+        finally:
+            g.importlib.util.spec_from_file_location = real
+        self.assertEqual(rc, 0)
+        self.assertIn("days ago", out)
+        self.assertIn("facts check skipped", out)
+
+    def test_header_for_facts_only_points_at_facts_json(self):
+        w = [{"card": None, "kind": "facts", "text": "facts: n: facts.json says 168, GitHub says 170"}]
+        out = g.render(w, "2026-11-04", public=True)
+        self.assertIn("tools/facts.json", out)
+        self.assertNotIn("update a card's text", out)
+
+    def test_header_with_card_warnings_is_unchanged(self):
+        w = [{"card": "terse", "kind": "age", "text": "terse: old"},
+             {"card": None, "kind": "facts", "text": "facts: n: x"}]
+        self.assertIn("update a card's text and its data-as-of date", g.render(w, "2026-11-04", public=False))
+
+
+class SearchCountTest(unittest.TestCase):
+    def test_search_count_returns_total_count(self):
+        real, g.gh = g.gh, lambda *a, **k: {"total_count": 7, "items": []}
+        try:
+            self.assertEqual(g.GitHub().search_count("q"), 7)
+        finally:
+            g.gh = real
+
+
 class FactsTest(unittest.TestCase):
     def test_private_card_has_no_link_and_public_card_does(self):
         f = g.facts(Fake({f"{U}/terse": prs(3), f"{U}/modelbench": prs(2)}), "2026-11-04")

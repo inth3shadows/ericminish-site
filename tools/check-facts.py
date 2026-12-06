@@ -21,17 +21,18 @@ page it lists in the same commit. A figure that only looks alike on two pages
 
 A fact may also carry `derived`: {"sum": [id, ...]} or {"diff": [id_a, id_b]} (a minus b).
 Its value must equal the result computed from the stated values of the facts it names
-(not recursively). An unknown id, a malformed `derived` or a different result is a finding.
+(not recursively), compared as decimals. An unknown id, a malformed or null `derived`, a `derived` that
+names its own fact, or a different result is a finding.
 This catches a partial refresh, e.g. "filed" updated and "open" left behind. Offline.
 
-A fact may carry `source`: {"github_search": "<query>"}; its live value is the search
+A fact may carry `source`: {"github_search": "<query>"}; any other shape is a finding offline. Its live value is the search
 total_count. `--live` compares each sourced fact with GitHub and prints the drift. It is
-local only (needs `gh`, never run in CI) and warn-only: any gh failure prints
+local only (needs `gh`, never run in CI) and warn-only: any failure, including an unreadable facts.json, prints
 "facts-live: skipped (...)" and exits 0.
 
 Usage: python3 tools/check-facts.py [--root DIR] [--list] [--live]
 """
-import json, pathlib, re, subprocess, sys
+import decimal, json, pathlib, re, subprocess, sys
 
 WORDS = {w: str(i) for i, w in enumerate(
     "zero one two three four five six seven eight nine ten eleven twelve".split())}
@@ -47,9 +48,9 @@ def check_derived(facts):
     """Findings for facts whose `derived` relation does not hold over the stated values."""
     findings, by_id = [], {f["id"]: f for f in facts}
     for fact in facts:
-        d = fact.get("derived")
-        if d is None:
+        if "derived" not in fact:
             continue
+        d = fact["derived"]
         where = f"facts.json: {fact['id']}"
         op = next(iter(d)) if isinstance(d, dict) and len(d) == 1 else None
         ids = d.get(op) if op else None
@@ -57,27 +58,45 @@ def check_derived(facts):
                 or not all(isinstance(i, str) for i in ids) or (op == "diff" and len(ids) != 2)):
             findings.append(f"{where}: malformed derived {d!r} (want {{\"sum\": [ids]}} or {{\"diff\": [a, b]}})")
             continue
+        if fact["id"] in ids:
+            findings.append(f"{where}: derived names itself")
+            continue
         unknown = [i for i in ids if i not in by_id]
         if unknown:
             findings.append(f"{where}: derived names unknown fact {unknown[0]!r}")
             continue
         try:
-            nums = [float(normalize(str(by_id[i]["value"]))) for i in ids]
-            have = float(normalize(str(fact["value"])))
-        except ValueError:
+            nums = [decimal.Decimal(normalize(str(by_id[i]["value"]))) for i in ids]
+            have = decimal.Decimal(normalize(str(fact["value"])))
+            if not all(n.is_finite() for n in nums + [have]):
+                raise ValueError("not finite")
+        except (ValueError, ArithmeticError):
             findings.append(f"{where}: derived needs numeric values")
             continue
         got = sum(nums) if op == "sum" else nums[0] - nums[1]
         if got != have:
-            shown = int(got) if got == int(got) else got
+            shown = format(got.normalize(), "f")
             sym = " + " if op == "sum" else " - "
             findings.append(f"{where} is {fact['value']}, {sym.join(ids)} = {shown}")
     return findings
 
 
+def check_source(facts):
+    """Findings for a `source` that is not {"github_search": "<non-empty string>"} (so a typo is caught offline)."""
+    out = []
+    for fact in facts:
+        if "source" not in fact:
+            continue
+        src = fact["source"]
+        if not (isinstance(src, dict) and list(src) == ["github_search"]
+                and isinstance(src["github_search"], str) and src["github_search"].strip()):
+            out.append(f"facts.json: {fact['id']}: malformed source {src!r} (want {{\"github_search\": \"<query>\"}})")
+    return out
+
+
 def check(facts, root):
     """Return a list of finding strings; empty means every occurrence agrees and derived facts add up."""
-    findings = check_derived(facts)
+    findings = check_derived(facts) + check_source(facts)
     for fact in facts:
         want = normalize(str(fact["value"]))
         for occ in fact["occurrences"]:
@@ -129,20 +148,21 @@ def live_drift(facts, count):
 def main(argv):
     here = pathlib.Path(__file__).resolve().parent
     root = pathlib.Path(argv[argv.index("--root") + 1]).resolve() if "--root" in argv else here.parent
-    facts = json.loads((root / "tools" / "facts.json").read_text())
-    if "--list" in argv:
-        for f in facts:
-            print(f"{f['id']} = {f['value']}  ({len(f['occurrences'])} places) {f.get('note', '')}")
-        return 0
     if "--live" in argv:
         try:
+            facts = json.loads((root / "tools" / "facts.json").read_text())
             drift = live_drift(facts, gh_count)
-        except (RuntimeError, KeyError, ValueError) as e:
-            print(f"facts-live: skipped ({e})")
+        except Exception as e:  # warn-only: nothing about the live check may fail a run
+            print(f"facts-live: skipped ({str(e)[:120] or type(e).__name__})")
             return 0
         for line in drift:
             print(line)
         print(f"facts-live: {sum(1 for f in facts if f.get('source'))} checked, {len(drift)} differ")
+        return 0
+    facts = json.loads((root / "tools" / "facts.json").read_text())
+    if "--list" in argv:
+        for f in facts:
+            print(f"{f['id']} = {f['value']}  ({len(f['occurrences'])} places) {f.get('note', '')}")
         return 0
     findings = check(facts, root)
     for line in findings:

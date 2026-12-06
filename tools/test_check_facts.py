@@ -139,5 +139,89 @@ class LiveTest(unittest.TestCase):
                                 and f["id"] != "codegraph-sync-replay-steps" and f["id"] != "codegraph-sync-replay-drifts"))
 
 
+class DecimalAndShapeTest(unittest.TestCase):
+    def test_float_noise_is_not_a_finding(self):
+        self.assertEqual(c.check([F("a", "0.1"), F("b", "0.2"), F("t", "0.3", derived={"sum": ["a", "b"]})], ROOT), [])
+        self.assertEqual(c.check([F("a", "12.1%"), F("b", "12.2%"), F("t", "24.3%", derived={"sum": ["a", "b"]})], ROOT), [])
+
+    def test_real_decimal_mismatch_still_found(self):
+        f = c.check([F("a", "0.1"), F("b", "0.2"), F("t", "0.4", derived={"sum": ["a", "b"]})], ROOT)
+        self.assertEqual(f, ["facts.json: t is 0.4, a + b = 0.3"])
+
+    def test_null_derived_is_malformed(self):
+        f = c.check([F("a", 1), F("t", 1, derived=None)], ROOT)
+        self.assertEqual(len(f), 1)
+        self.assertIn("malformed derived", f[0])
+
+    def test_derived_naming_its_own_id_is_a_finding(self):
+        for d in ({"sum": ["t"]}, {"sum": ["a", "t"]}, {"diff": ["t", "a"]}):
+            f = c.check([F("a", 1), F("t", 1, derived=d)], ROOT)
+            self.assertEqual(len(f), 1, d)
+            self.assertIn("names itself", f[0])
+
+    def test_diff_of_same_operand_is_still_allowed(self):
+        self.assertEqual(c.check([F("a", 5), F("t", 0, derived={"diff": ["a", "a"]})], ROOT), [])
+
+    def test_bad_source_shapes_are_findings(self):
+        for s in ("q", ["q"], None, {}, {"github_serch": "q"}, {"github_search": ""}, {"github_search": 5},
+                  {"github_search": "q", "extra": 1}):
+            f = c.check([F("a", 1, source=s)], ROOT)
+            self.assertEqual(len(f), 1, s)
+            self.assertIn("malformed source", f[0])
+
+    def test_good_source_is_clean(self):
+        self.assertEqual(c.check([F("a", 1, source={"github_search": "repo:x is:issue"})], ROOT), [])
+
+
+class MainLiveRobustTest(unittest.TestCase):
+    def live(self, facts_text):
+        import contextlib, io
+        with tempfile.TemporaryDirectory() as d:
+            if facts_text is not None:
+                pathlib.Path(d, "tools").mkdir()
+                pathlib.Path(d, "tools", "facts.json").write_text(facts_text)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = c.main(["--root", d, "--live"])
+        return rc, buf.getvalue()
+
+    def test_missing_facts_file_is_skipped(self):
+        rc, out = self.live(None)
+        self.assertEqual(rc, 0)
+        self.assertIn("facts-live: skipped (", out)
+
+    def test_invalid_json_is_skipped(self):
+        rc, out = self.live("{nope")
+        self.assertEqual(rc, 0)
+        self.assertIn("facts-live: skipped (", out)
+
+    def test_non_dict_source_is_skipped(self):
+        rc, out = self.live(json.dumps([F("a", 1, source="q")]))
+        self.assertEqual(rc, 0)
+        self.assertIn("facts-live: skipped (", out)
+
+
+class GhCountTest(unittest.TestCase):
+    def fake(self, **kw):
+        import subprocess
+        real = c.subprocess.run
+        c.subprocess.run = lambda *a, **k: subprocess.CompletedProcess(a[0], kw.get("rc", 0), kw.get("out", ""), kw.get("err", ""))
+        self.addCleanup(setattr, c.subprocess, "run", real)
+
+    def test_parses_stdout(self):
+        self.fake(out="12\n")
+        self.assertEqual(c.gh_count("q"), 12)
+
+    def test_nonzero_exit_raises(self):
+        self.fake(rc=1, err="boom\n")
+        with self.assertRaises(RuntimeError):
+            c.gh_count("q")
+
+    def test_empty_stdout_raises(self):
+        self.fake(out="")
+        with self.assertRaises(RuntimeError):
+            c.gh_count("q")
+
+
 if __name__ == "__main__":
     unittest.main()

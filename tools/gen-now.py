@@ -86,7 +86,8 @@ def gh(*args, stdin=None):
         r = subprocess.run(["gh", *args], input=stdin, capture_output=True, text=True, timeout=60)
         if r.returncode == 0:
             return json.loads(r.stdout) if r.stdout.strip() else None
-        # Search allows 30 requests a minute; one run makes about 16. Wait out a busy minute once.
+        # Search allows 30 requests a minute. One --check makes about 17 card searches plus 10 fact
+        # searches, and --write runs just before it in the deploy, so a busy minute is normal: wait it out once.
         if attempt == 1 and "rate limit" in r.stderr.lower():
             time.sleep(61)
             continue
@@ -211,26 +212,39 @@ def check(page_html, api, today, portfolio_text=None):
 def fact_warnings(api, root):
     """Warnings for tools/facts.json values that differ from GitHub (see check-facts.py --live).
 
-    A failure here must not lose the card warnings: it becomes one "skipped" warning instead."""
+    A failure here must not lose the card warnings: it becomes one "facts-skipped" warning instead.
+    That kind is printed but never counted (see counted())."""
     try:
         spec = importlib.util.spec_from_file_location("check_facts", pathlib.Path(__file__).with_name("check-facts.py"))
         cf = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cf)
         facts = json.loads((root / "tools" / "facts.json").read_text())
         lines = cf.live_drift(facts, api.search_count)
-    except (ApiError, OSError, KeyError, ValueError, TypeError, subprocess.TimeoutExpired) as e:
-        return [{"card": None, "kind": "facts", "text": f"facts check skipped ({str(e)[:120] or type(e).__name__})"}]
+    except Exception as e:  # nothing here may lose the card warnings, so a broken check-facts.py is a skip too
+        return [{"card": None, "kind": "facts-skipped", "text": f"facts check skipped ({str(e)[:120] or type(e).__name__})"}]
     return [{"card": None, "kind": "facts", "text": f"facts: {line}"} for line in lines]
 
 
+def counted(warnings):
+    """The warnings that count: those that open the issue and fail --strict. A skipped facts check does not."""
+    return [w for w in warnings if w["kind"] != "facts-skipped"]
+
+
 def render(warnings, today, public):
-    """Plain text for the terminal (public=False) or the public issue body (public=True)."""
-    if not warnings:
-        return f"now-check {today}: the Now page is current."
-    out = [f"now-check {today}: {len(warnings)} warning(s). The Now page is status/index.html; "
-           "update a card's text and its data-as-of date."]
+    """Plain text for the terminal (public=False) or the public issue body (public=True).
+
+    Skipped-check lines are printed after the counted warnings and are never in the count or the header."""
+    real = counted(warnings)
+    skipped = [w for w in warnings if w["kind"] == "facts-skipped"]
+    if not real:
+        return "\n".join([f"now-check {today}: the Now page is current."] + [f"- {w['text']}" for w in skipped])
+    if all(w["kind"] == "facts" for w in real):
+        todo = "update tools/facts.json and the pages it lists."
+    else:
+        todo = "update a card's text and its data-as-of date."
+    out = [f"now-check {today}: {len(real)} warning(s). The Now page is status/index.html; {todo}"]
     hidden = 0
-    for w in warnings:
+    for w in real:
         if public and w["kind"] == "uncovered" and w["private"]:
             hidden += 1
             continue
@@ -243,10 +257,12 @@ def render(warnings, today, public):
     if hidden:
         out.append(f"- {hidden} private repositor{'y' if hidden == 1 else 'ies'} with recent merges and no card "
                    "(names not shown; run tools/gen-now.py --check locally)")
+    out += [f"- {w['text']}" for w in skipped]
     return "\n".join(out)
 
 
 def sync_issue(api, warnings, today):
+    warnings = counted(warnings)
     number = api.find_issue()  # a failed lookup raises before anything is written
     body = render(warnings, today, public=True)
     if warnings and number is None:
@@ -360,7 +376,7 @@ def main(argv):
     except (ApiError, KeyError, ValueError, subprocess.TimeoutExpired) as e:
         print(f"now-check: skipped ({e})")
         return 1 if strict else 0
-    return 1 if (strict and warnings) else 0
+    return 1 if (strict and counted(warnings)) else 0
 
 
 if __name__ == "__main__":
