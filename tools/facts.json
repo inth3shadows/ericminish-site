@@ -23,6 +23,30 @@
    {
     "file": "resume/index.html",
     "pattern": "and filed ([\\d,]+) issues against"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "name=\"description\"[^>]*?fresh indexes\\. ([\\d,]+) issues filed upstream"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "property=\"og:description\"[^>]*?fresh indexes: ([\\d,]+) issues filed upstream"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "name=\"twitter:description\"[^>]*?fresh indexes: ([\\d,]+) issues filed upstream"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "Browse all ([\\d,]+) upstream issues"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "The table covers \\d+ of the ([\\d,]+) issues"
+   },
+   {
+    "file": "portfolio/index.html",
+    "pattern": "([\\d,]+) issues filed, \\d+ closed"
    }
   ]
  },
@@ -61,6 +85,43 @@
    {
     "file": "resume/index.html",
     "pattern": "\\(([\\d,]+) closed as of December 2026\\)"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "name=\"description\"[^>]*?issues filed upstream, ([\\d,]+) closed"
+   }
+  ]
+ },
+ {
+  "id": "codegraph-issues-closed-duplicate",
+  "value": 3,
+  "note": "Issues I closed as duplicates of my own earlier reports; verified via GitHub API on 2026-12-06.",
+  "occurrences": [
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "I closed ([\\d,]+|\\w+) as duplicates"
+   }
+  ]
+ },
+ {
+  "id": "codegraph-issues-closed-not-planned",
+  "value": 2,
+  "note": "Issues closed as not planned; verified via GitHub API on 2026-12-06.",
+  "occurrences": [
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "and ([\\d,]+|\\w+) as not planned"
+   }
+  ]
+ },
+ {
+  "id": "codegraph-table-issues",
+  "value": 33,
+  "note": "Issues listed in the case study findings table (row counts 10+8+9+4+2), outcomes as of 2026-11-17.",
+  "occurrences": [
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "The table covers ([\\d,]+) of the"
    }
   ]
  },
@@ -88,6 +149,66 @@
    {
     "file": "resume/index.html",
     "pattern": "Contributed ([\\d,]+) merged pull requests"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "name=\"description\"[^>]*?closed, ([\\d,]+) pull requests merged"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "property=\"og:description\"[^>]*?upstream, ([\\d,]+) pull requests merged"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "name=\"twitter:description\"[^>]*?upstream, ([\\d,]+) pull requests merged"
+   },
+   {
+    "file": "portfolio/index.html",
+    "pattern": "\\d+ issues filed, ([\\d,]+) PRs merged"
+   }
+  ]
+ },
+ {
+  "id": "codegraph-issues-open",
+  "value": 25,
+  "note": "Open issues I filed upstream on colbymchenry/codegraph (filed minus closed); verified via GitHub API on 2026-12-06.",
+  "occurrences": [
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "and ([\\d,]+) are open as of"
+   }
+  ]
+ },
+ {
+  "id": "codegraph-prs-total",
+  "value": 49,
+  "note": "All my pull requests on colbymchenry/codegraph (merged + open + closed without merging); verified via GitHub API on 2026-12-06.",
+  "occurrences": [
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "Of my ([\\d,]+) pull requests"
+   }
+  ]
+ },
+ {
+  "id": "codegraph-prs-open",
+  "value": 4,
+  "note": "My open pull requests on colbymchenry/codegraph; verified via GitHub API on 2026-12-06.",
+  "occurrences": [
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "were merged, ([\\d,]+) are open and"
+   }
+  ]
+ },
+ {
+  "id": "codegraph-prs-closed-unmerged",
+  "value": 28,
+  "note": "My pull requests on colbymchenry/codegraph closed without merging; verified via GitHub API on 2026-12-06.",
+  "occurrences": [
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "and ([\\d,]+) were closed without merging"
    }
   ]
  },
@@ -225,6 +346,44 @@
    {
     "file": "assets/og.svg",
     "pattern": ">([\\d,]+)</text><text[^>]*>well records"
+   }
+  ]
+ },
+ {
+  "id": "codegraph-sync-replay-steps",
+  "value": 2979,
+  "note": "Sync replay overnight run on 2026-10-29: index update steps replayed across 11 repositories.",
+  "occurrences": [
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "class=\"fv\">([\\d,]+) / [\\d,]+</span>"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "11 repositories: ([\\d,]+) steps"
+   },
+   {
+    "file": "portfolio/index.html",
+    "pattern": "A replay of ([\\d,]+) index updates"
+   }
+  ]
+ },
+ {
+  "id": "codegraph-sync-replay-drifts",
+  "value": 12,
+  "note": "Sync replay overnight run on 2026-10-29: drifts where the updated index differed from a fresh one.",
+  "occurrences": [
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "class=\"fv\">[\\d,]+ / ([\\d,]+)</span>"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "[\\d,]+ steps, ([\\d,]+) drifts"
+   },
+   {
+    "file": "portfolio/index.html",
+    "pattern": "index updates found ([\\d,]+) places"
    }
   ]
  }
