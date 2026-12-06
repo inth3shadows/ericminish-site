@@ -23,6 +23,26 @@
    {
     "file": "resume/index.html",
     "pattern": "and filed ([\\d,]+) issues against"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "name=\"description\"[^>]*?fresh indexes\\. ([\\d,]+) issues filed upstream"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "property=\"og:description\"[^>]*?fresh indexes: ([\\d,]+) issues filed upstream"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "name=\"twitter:description\"[^>]*?fresh indexes: ([\\d,]+) issues filed upstream"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "Browse all ([\\d,]+) upstream issues"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "The table covers \\d+ of the ([\\d,]+) issues"
    }
   ]
  },
@@ -61,6 +81,10 @@
    {
     "file": "resume/index.html",
     "pattern": "\\(([\\d,]+) closed as of December 2026\\)"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "name=\"description\"[^>]*?issues filed upstream, ([\\d,]+) closed"
    }
   ]
  },
@@ -88,6 +112,62 @@
    {
     "file": "resume/index.html",
     "pattern": "Contributed ([\\d,]+) merged pull requests"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "name=\"description\"[^>]*?closed, ([\\d,]+) pull requests merged"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "property=\"og:description\"[^>]*?upstream, ([\\d,]+) pull requests merged"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "name=\"twitter:description\"[^>]*?upstream, ([\\d,]+) pull requests merged"
+   }
+  ]
+ },
+ {
+  "id": "codegraph-issues-open",
+  "value": 25,
+  "note": "Open issues I filed upstream on colbymchenry/codegraph (filed minus closed); verified via GitHub API on 2026-12-06.",
+  "occurrences": [
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "and ([\\d,]+) are open as of"
+   }
+  ]
+ },
+ {
+  "id": "codegraph-prs-total",
+  "value": 49,
+  "note": "All my pull requests on colbymchenry/codegraph (merged + open + closed without merging); verified via GitHub API on 2026-12-06.",
+  "occurrences": [
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "Of my ([\\d,]+) pull requests"
+   }
+  ]
+ },
+ {
+  "id": "codegraph-prs-open",
+  "value": 4,
+  "note": "My open pull requests on colbymchenry/codegraph; verified via GitHub API on 2026-12-06.",
+  "occurrences": [
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "were merged, ([\\d,]+) are open and"
+   }
+  ]
+ },
+ {
+  "id": "codegraph-prs-closed-unmerged",
+  "value": 28,
+  "note": "My pull requests on colbymchenry/codegraph closed without merging; verified via GitHub API on 2026-12-06.",
+  "occurrences": [
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "and ([\\d,]+) were closed without merging"
    }
   ]
  },
