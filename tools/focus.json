@@ -1,0 +1,29 @@
+{
+  "_about": "Hand-written lines for the home page's 'Lately I've mostly worked on' sentence (tools/gen-focus.py). Keyed by owner/repo. text uses {name}, which becomes a link to href. A private repo is named only if it has an entry here. hold: true keeps a repo out of the line.",
+  "skip": ["inth3shadows/ericminish-site"],
+  "repos": {
+    "inth3shadows/graph-assay": {"name": "graph-assay", "href": "/writing/code-graph-call-edges/",
+      "text": "{name}, which scores code-graph tools against each language's own compiler"},
+    "inth3shadows/tree-sitter-typescript": {"name": "TypeScript grammar for tree-sitter", "href": "https://github.com/inth3shadows/tree-sitter-typescript",
+      "text": "a {name}, where every change is checked against the TypeScript compiler"},
+    "inth3shadows/terse": {"name": "terse", "href": "/portfolio/terse/",
+      "text": "{name}, which shrinks what an AI agent's tools send back without losing anything"},
+    "inth3shadows/codeshot": {"name": "codeshot", "href": "https://github.com/inth3shadows/codeshot",
+      "text": "{name}, which draws architecture diagrams from code and fails the build when they go stale"},
+    "inth3shadows/testgraph": {"name": "testgraph", "href": "/portfolio/testgraph/",
+      "text": "{name}, which lists the user journeys a code change could break"},
+    "inth3shadows/runecho": {"name": "RunEcho", "href": "/portfolio/runecho/",
+      "text": "{name}, which flags names in an agent's edit that the code never declares"},
+    "colbymchenry/codegraph": {"name": "codegraph", "href": "/portfolio/codegraph/",
+      "text": "fixes to {name}, an open-source tool that maps code for AI agents"},
+    "inth3shadows/grammar-accuracy": {"hold": true},
+    "inth3shadows/kb-mcp": {"name": "shared knowledge base for coding agents", "href": "/portfolio/knowledge-base/",
+      "text": "a {name}, where every change needs a reviewer's approval"},
+    "inth3shadows/secret-broker": {"name": "secret-broker", "href": "/portfolio/secret-broker/",
+      "text": "{name}, which lets agents use credentials without seeing them"},
+    "inth3shadows/flight-recorder": {"name": "flight-recorder", "href": "/portfolio/flight-recorder/",
+      "text": "{name}, which scores coding-agent sessions by cost and by how much of their code survives"},
+    "inth3shadows/modelbench": {"name": "modelbench", "href": "/portfolio/modelbench/",
+      "text": "{name}, which tests models on bug fixes taken from my own repositories"}
+  }
+}
