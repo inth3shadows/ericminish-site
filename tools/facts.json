@@ -89,6 +89,39 @@
   ]
  },
  {
+  "id": "codegraph-issues-closed-duplicate",
+  "value": 3,
+  "note": "Issues I closed as duplicates of my own earlier reports; verified via GitHub API on 2026-12-06.",
+  "occurrences": [
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "I closed ([\\d,]+|\\w+) as duplicates"
+   }
+  ]
+ },
+ {
+  "id": "codegraph-issues-closed-not-planned",
+  "value": 2,
+  "note": "Issues closed as not planned; verified via GitHub API on 2026-12-06.",
+  "occurrences": [
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "and ([\\d,]+|\\w+) as not planned"
+   }
+  ]
+ },
+ {
+  "id": "codegraph-table-issues",
+  "value": 33,
+  "note": "Issues listed in the case study findings table (row counts 10+8+9+4+2), outcomes as of 2026-11-17.",
+  "occurrences": [
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "The table covers ([\\d,]+) of the"
+   }
+  ]
+ },
+ {
   "id": "codegraph-prs-merged",
   "value": 17,
   "note": "My pull requests merged upstream, verified via GitHub API on 2026-12-06 (not the Now card's 30-day count).",
@@ -305,6 +338,44 @@
    {
     "file": "assets/og.svg",
     "pattern": ">([\\d,]+)</text><text[^>]*>well records"
+   }
+  ]
+ },
+ {
+  "id": "codegraph-sync-replay-steps",
+  "value": 2979,
+  "note": "Sync replay overnight run on 2026-10-29: index update steps replayed across 11 repositories.",
+  "occurrences": [
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "class=\"fv\">([\\d,]+) / [\\d,]+</span>"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "11 repositories: ([\\d,]+) steps"
+   },
+   {
+    "file": "portfolio/index.html",
+    "pattern": "A replay of ([\\d,]+) index updates"
+   }
+  ]
+ },
+ {
+  "id": "codegraph-sync-replay-drifts",
+  "value": 12,
+  "note": "Sync replay overnight run on 2026-10-29: drifts where the updated index differed from a fresh one.",
+  "occurrences": [
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "class=\"fv\">[\\d,]+ / ([\\d,]+)</span>"
+   },
+   {
+    "file": "portfolio/codegraph/index.html",
+    "pattern": "[\\d,]+ steps, ([\\d,]+) drifts"
+   },
+   {
+    "file": "portfolio/index.html",
+    "pattern": "index updates found ([\\d,]+) places"
    }
   ]
  }
