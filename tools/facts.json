@@ -3,6 +3,9 @@
   "id": "codegraph-issues-filed",
   "value": 168,
   "note": "Issues I filed upstream on colbymchenry/codegraph; verified via GitHub API on 2026-12-06.",
+  "source": {
+   "github_search": "repo:colbymchenry/codegraph is:issue author:inth3shadows"
+  },
   "occurrences": [
    {
     "file": "index.html",
@@ -54,6 +57,9 @@
   "id": "codegraph-issues-closed-completed",
   "value": 138,
   "note": "Closed-as-completed issues; verified via GitHub API on 2026-12-06.",
+  "source": {
+   "github_search": "repo:colbymchenry/codegraph is:issue author:inth3shadows is:closed reason:completed"
+  },
   "occurrences": [
    {
     "file": "portfolio/codegraph/index.html",
@@ -65,6 +71,16 @@
   "id": "codegraph-issues-closed",
   "value": 143,
   "note": "All closed issues (138 completed, 3 duplicates, 2 not planned); verified via GitHub API on 2026-12-06.",
+  "derived": {
+   "sum": [
+    "codegraph-issues-closed-completed",
+    "codegraph-issues-closed-duplicate",
+    "codegraph-issues-closed-not-planned"
+   ]
+  },
+  "source": {
+   "github_search": "repo:colbymchenry/codegraph is:issue author:inth3shadows is:closed"
+  },
   "occurrences": [
    {
     "file": "index.html",
@@ -96,6 +112,9 @@
   "id": "codegraph-issues-closed-duplicate",
   "value": 3,
   "note": "Issues I closed as duplicates of my own earlier reports; verified via GitHub API on 2026-12-06.",
+  "source": {
+   "github_search": "repo:colbymchenry/codegraph is:issue author:inth3shadows is:closed reason:duplicate"
+  },
   "occurrences": [
    {
     "file": "portfolio/codegraph/index.html",
@@ -107,6 +126,9 @@
   "id": "codegraph-issues-closed-not-planned",
   "value": 2,
   "note": "Issues closed as not planned; verified via GitHub API on 2026-12-06.",
+  "source": {
+   "github_search": "repo:colbymchenry/codegraph is:issue author:inth3shadows is:closed reason:\"not planned\""
+  },
   "occurrences": [
    {
     "file": "portfolio/codegraph/index.html",
@@ -129,6 +151,9 @@
   "id": "codegraph-prs-merged",
   "value": 17,
   "note": "My pull requests merged upstream, verified via GitHub API on 2026-12-06 (not the Now card's 30-day count).",
+  "source": {
+   "github_search": "repo:colbymchenry/codegraph is:pr author:inth3shadows is:merged"
+  },
   "occurrences": [
    {
     "file": "index.html",
@@ -172,6 +197,15 @@
   "id": "codegraph-issues-open",
   "value": 25,
   "note": "Open issues I filed upstream on colbymchenry/codegraph (filed minus closed); verified via GitHub API on 2026-12-06.",
+  "derived": {
+   "diff": [
+    "codegraph-issues-filed",
+    "codegraph-issues-closed"
+   ]
+  },
+  "source": {
+   "github_search": "repo:colbymchenry/codegraph is:issue author:inth3shadows is:open"
+  },
   "occurrences": [
    {
     "file": "portfolio/codegraph/index.html",
@@ -183,6 +217,16 @@
   "id": "codegraph-prs-total",
   "value": 49,
   "note": "All my pull requests on colbymchenry/codegraph (merged + open + closed without merging); verified via GitHub API on 2026-12-06.",
+  "derived": {
+   "sum": [
+    "codegraph-prs-merged",
+    "codegraph-prs-open",
+    "codegraph-prs-closed-unmerged"
+   ]
+  },
+  "source": {
+   "github_search": "repo:colbymchenry/codegraph is:pr author:inth3shadows"
+  },
   "occurrences": [
    {
     "file": "portfolio/codegraph/index.html",
@@ -194,6 +238,9 @@
   "id": "codegraph-prs-open",
   "value": 4,
   "note": "My open pull requests on colbymchenry/codegraph; verified via GitHub API on 2026-12-06.",
+  "source": {
+   "github_search": "repo:colbymchenry/codegraph is:pr author:inth3shadows is:open"
+  },
   "occurrences": [
    {
     "file": "portfolio/codegraph/index.html",
@@ -205,6 +252,9 @@
   "id": "codegraph-prs-closed-unmerged",
   "value": 28,
   "note": "My pull requests on colbymchenry/codegraph closed without merging; verified via GitHub API on 2026-12-06.",
+  "source": {
+   "github_search": "repo:colbymchenry/codegraph is:pr author:inth3shadows is:closed is:unmerged"
+  },
   "occurrences": [
    {
     "file": "portfolio/codegraph/index.html",
