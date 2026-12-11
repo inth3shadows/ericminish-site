@@ -4,8 +4,16 @@
   <link href="https://www.ericminish.com/writing/feed.xml" rel="self"/>
   <link href="https://www.ericminish.com/writing/"/>
   <id>https://www.ericminish.com/writing/</id>
-  <updated>2026-12-03T00:00:00Z</updated>
+  <updated>2026-12-11T00:00:00Z</updated>
   <author><name>Eric Minish</name></author>
+  <entry>
+    <title>Does a code graph make an issue-fixing agent cost more?</title>
+    <link href="https://www.ericminish.com/writing/codegraph-issue-fix-cost/"/>
+    <id>https://www.ericminish.com/writing/codegraph-issue-fix-cost/</id>
+    <published>2026-12-11T00:00:00Z</published>
+    <updated>2026-12-11T00:00:00Z</updated>
+    <summary>A pre-registered re-run of a published comparison of Claude Code with and without CodeGraph, on 18 SWE-bench Verified tasks and 17 tasks from after the model&#x27;s training cutoff. Method, results with 95% intervals, every deviation from the plan, and limits.</summary>
+  </entry>
   <entry>
     <title>How accurate are code-graph call edges?</title>
     <link href="https://www.ericminish.com/writing/code-graph-call-edges/"/>
