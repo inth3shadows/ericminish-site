@@ -18,8 +18,8 @@
   <meta property="og:image" content="https://www.ericminish.com/assets/og.png?v=95936e53">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="article:published_time" content="2026-12-10">
-  <meta property="article:modified_time" content="2026-12-10">
+  <meta property="article:published_time" content="2026-12-11">
+  <meta property="article:modified_time" content="2026-12-11">
   <meta property="article:author" content="Eric Minish">
   <meta property="article:tag" content="Agent evaluation">
   <meta name="twitter:card" content="summary_large_image">
@@ -28,8 +28,11 @@
   <meta name="twitter:image" content="https://www.ericminish.com/assets/og.png?v=95936e53">
   <link rel="icon" href="/assets/favicon.svg?v=4d8e0a03" type="image/svg+xml">
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"BlogPosting","headline":"Does a code graph make an issue-fixing agent cost more?","datePublished":"2026-12-10","dateModified":"2026-12-10","author":{"@type":"Person","name":"Eric Minish","url":"https://www.ericminish.com/about/"},"mainEntityOfPage":"https://www.ericminish.com/writing/codegraph-issue-fix-cost/","image":"https://www.ericminish.com/assets/og.png?v=95936e53"}
+  {"@context":"https://schema.org","@type":"BlogPosting","headline":"Does a code graph make an issue-fixing agent cost more?","datePublished":"2026-12-11","dateModified":"2026-12-11","author":{"@type":"Person","name":"Eric Minish","url":"https://www.ericminish.com/about/"},"mainEntityOfPage":"https://www.ericminish.com/writing/codegraph-issue-fix-cost/","image":"https://www.ericminish.com/assets/og.png?v=95936e53"}
   </script>
+  <!-- auto:start ldjson -->
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Does a code graph make an issue-fixing agent cost more?", "description": "A pre-registered re-run of a published comparison of Claude Code with and without CodeGraph, on 18 SWE-bench Verified tasks and 17 tasks from after the model's training cutoff. Method, results with 95% intervals, every deviation from the plan, and limits.", "datePublished": "2026-12-11", "dateModified": "2026-12-11", "url": "https://www.ericminish.com/writing/codegraph-issue-fix-cost/", "mainEntityOfPage": "https://www.ericminish.com/writing/codegraph-issue-fix-cost/", "author": {"@type": "Person", "name": "Eric Minish", "url": "https://www.ericminish.com/"}}</script>
+  <!-- auto:end ldjson -->
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -59,7 +62,8 @@
           SWE-bench issues by 8.30%. I re-ran the comparison on the current release, with a plan fixed before grading.</p>
         <p class="post-meta">
           <span>By <a href="/about/">Eric Minish</a></span>
-          <span>Published <time datetime="2026-12-10">10 December 2026</time></span>
+          <span>Published <time datetime="2026-12-11">11 December 2026</time></span>
+          <!-- auto:start readtime --><span>15 min read</span><!-- auto:end readtime -->
         </p>
       </header>
 
@@ -89,6 +93,7 @@
           <li><a href="#deviations">Deviations from the plan</a></li>
           <li><a href="#limits">What these results cannot show</a></li>
           <li><a href="#v099">v0.9.9 in this setup</a></li>
+          <li><a href="#hook">The prompt hook</a></li>
           <li><a href="#disclosure">Disclosure: terse</a></li>
           <li><a href="#corrections">Corrections</a></li>
         </ol>
@@ -99,6 +104,9 @@
         ran Claude Code on SWE-bench issue-fixing tasks with and without CodeGraph v0.9.9, a code-graph MCP server,
         and found the CodeGraph runs cost 8.30% more. It named two causes: large tool answers that stay in the
         context and are paid for on every later turn, and work shifting from cheap Haiku subagents to the main model.</p>
+      <p>In a follow-up on 7 December 2026 they ran CodeGraph v1.6.7 with an older Claude Code and Sonnet 4.6: the
+        CodeGraph runs cost 0.64% less on SWE-bench Verified and 6.28% more on SWE-bench Pro, the agent called
+        <code>codegraph_explore</code> in about 95% of tasks, and with CodeGraph it stopped delegating to subagents.</p>
       <p>Since v0.9.9, CodeGraph lists one tool by default instead of seven, sizes an answer to the symbols a query
         names, and lets a host cap each answer with <code>CODEGRAPH_EXPLORE_MAX_CHARS</code>. I wanted to know whether
         the cost difference is still there on the current release, and whether the cap removes it. I also ran v0.9.9
@@ -112,7 +120,7 @@
           <tr><td>Agent</td><td>Claude Code 2.1.337, one pinned binary for every run</td></tr>
           <tr><td>Model</td><td>Claude Sonnet 5.5</td></tr>
           <tr><td>CodeGraph</td><td>v1.6.7, the published Linux release bundle (checksum verified), connected over MCP</td></tr>
-          <tr><td>Arms</td><td>no CodeGraph; CodeGraph defaults; <code>CODEGRAPH_EXPLORE_MAX_CHARS=8000</code>; <code>=6000</code></td></tr>
+          <tr><td>Arms</td><td>no CodeGraph; CodeGraph defaults; <code>CODEGRAPH_EXPLORE_MAX_CHARS=8000</code>; <code>=6000</code>. &ldquo;Defaults&rdquo; means the MCP server&rsquo;s default settings: none of these arms had the prompt hook <code>codegraph install</code> also adds by default, which was tested later (see <a href="#hook">The prompt hook</a>)</td></tr>
           <tr><td>Runs</td><td>3 per task per arm; each task&rsquo;s 12 runs back to back in a seeded random order</td></tr>
           <tr><td>Limits per run</td><td>$3 budget, 1 hour</td></tr>
           <tr><td>Task form</td><td>the issue text only; the tests that grade the fix are hidden from the agent</td></tr>
@@ -129,7 +137,7 @@
         issue text alone on 8 of 10 tasks I probed, so the fix may be remembered rather than found. For a cleaner test of
         a code-search tool I drew tasks from SWE-bench-Live MultiLang created in July 2026, after Sonnet 5.5&rsquo;s
         training cutoff, and kept the 19 that the same no-tools probe could not place in two tries. Two were then dropped
-        because a target test fails even with the real fix, leaving 17 tasks in 14 repositories: Rust 8, C# 3, C++ 3,
+        because a target test fails even with the reference fix (the change from the task&rsquo;s own pull request), leaving 17 tasks in 14 repositories: Rust 8, C# 3, C++ 3,
         Java 2, JavaScript 1. This selection favours tasks where finding the code matters, which is the case the tool is
         built for.</p>
       <p><b>No answer leaks.</b> Before each run, every git reference other than the task&rsquo;s own commit is removed,
@@ -140,10 +148,10 @@
       <p>Verified runs are graded with the official SWE-bench harness (5.0.2). The later tasks are graded by a port of
         SWE-bench-Live&rsquo;s evaluation script: apply the hidden test patch and the agent&rsquo;s patch, rebuild, run the
         tests, and parse the results with the dataset&rsquo;s own parser.</p>
-      <p>Each task is also run with its real fix. A target test that fails with the real fix drops the task. An existing
-        test that fails or prints nothing with the real fix is left out of grading, because the environment, not the patch,
-        decides it. Some suites print a different handful of tests from run to run, so for every task where an agent run was
-        unresolved only through such silent tests (chosen without looking at which arm the run belonged to) the real fix was
+      <p>Each task is also run with its reference fix. A target test that fails with the reference fix drops the task. An existing
+        test that fails or prints nothing with the reference fix is left out of grading, because the environment decides it
+        whatever the patch does. Some suites print a different handful of tests from run to run, so for every task where an agent run was
+        unresolved only through such silent tests (chosen without looking at which arm the run belonged to) the reference fix was
         run three times, and a test silent or failing in any of them is left out.</p>
 
       <h2 id="analysis">Analysis, fixed before grading <a class="anchor" href="#analysis" aria-label="Link to this section">#</a></h2>
@@ -167,9 +175,9 @@
         <table>
           <tr><th>Arm</th><th class="num">Cost vs no CodeGraph</th><th class="num">95% interval</th><th class="num">Published rule</th><th class="num">Resolved</th><th class="num">Cost per run</th></tr>
           <tr><td>No CodeGraph</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td class="num">22/51</td><td class="num">$0.114</td></tr>
-          <tr><td>CodeGraph, defaults</td><td class="num">+6.6%</td><td class="num">&minus;1.9% to +16.1%</td><td class="num">robust (2.05)</td><td class="num">21/51</td><td class="num">$0.128</td></tr>
-          <tr><td>Cap 8,000</td><td class="num">+2.8%</td><td class="num">&minus;3.2% to +8.8%</td><td class="num">not robust (0.64)</td><td class="num">23/51</td><td class="num">$0.118</td></tr>
-          <tr><td>Cap 6,000</td><td class="num">+4.4%</td><td class="num">&minus;5.8% to +17.1%</td><td class="num">not robust (1.19)</td><td class="num">23/51</td><td class="num">$0.122</td></tr>
+          <tr><td>CodeGraph, defaults</td><td class="num">+6.6%</td><td class="num">&minus;1.9% to +16.1%</td><td class="num">passes (2.05)</td><td class="num">21/51</td><td class="num">$0.128</td></tr>
+          <tr><td>Cap 8,000</td><td class="num">+2.8%</td><td class="num">&minus;3.2% to +8.8%</td><td class="num">fails (0.64)</td><td class="num">23/51</td><td class="num">$0.118</td></tr>
+          <tr><td>Cap 6,000</td><td class="num">+4.4%</td><td class="num">&minus;5.8% to +17.1%</td><td class="num">fails (1.19)</td><td class="num">23/51</td><td class="num">$0.122</td></tr>
         </table>
       </div>
       <p>No interval excludes zero. The capped arm against the default arm: &minus;3.6% (&minus;11.1% to +4.4%), also not
@@ -178,7 +186,7 @@
         <li>Without the one run that started with a cold prompt cache (see Deviations): cap 6,000 +3.2% (&minus;5.9% to +14.7%); the others are unchanged.</li>
         <li>Without the task graded under a memory limit (16 tasks): defaults +7.4% (&minus;1.7% to +17.4%), cap 8,000 +2.8% (&minus;3.6% to +9.4%), cap 6,000 +3.9% (&minus;6.7% to +16.8%).</li>
       </ul>
-      <p>Grading with one real-fix run per task, as first planned, changes one run (unresolved to resolved, cap 8,000) and
+      <p>Grading with one reference-fix run per task, as first planned, changes one run (unresolved to resolved, cap 8,000) and
         no cost figure, because cost does not depend on grading.</p>
 
       <h2 id="per-task">Results per task <a class="anchor" href="#per-task" aria-label="Link to this section">#</a></h2>
@@ -212,7 +220,7 @@
       <h2 id="verified">Results on SWE-bench Verified <a class="anchor" href="#verified" aria-label="Link to this section">#</a></h2>
       <p>The plan&rsquo;s result on the 18 Verified tasks was: defaults &minus;11.3% (&minus;19.8% to &minus;2.2%, lower),
         cap 8,000 +3.1% (&minus;8.2% to +15.5%), cap 6,000 &minus;13.5% (&minus;20.7% to &minus;5.4%, lower). These
-        &ldquo;lower&rdquo; verdicts come from prompt caching, not CodeGraph. The three CodeGraph arms share one tool list and
+        &ldquo;lower&rdquo; verdicts come from prompt caching. The three CodeGraph arms share one tool list and
         so one cached prompt per task, while no CodeGraph has its own, so the no-CodeGraph arm paid one more cold start per
         task, and a cold run costs about twice a warm one. Warm runs cost the same in every arm.</p>
       <p>Comparing warm runs only, an analysis chosen after seeing the data: defaults +5.4% (&minus;3.8% to +15.5%),
@@ -278,13 +286,13 @@
         <li><b>Cleaner start state</b> (before the later tasks ran): remove other git references and stray files, after a
           dataset image was found to hold a log naming the hidden tests; then keep prebuilt build directories, after the first
           version removed one task&rsquo;s build tree.</li>
-        <li><b>Three real-fix runs</b> (after agent runs, before analysis) for tasks whose suites print a varying set of tests.</li>
+        <li><b>Three reference-fix runs</b> (after agent runs, before analysis) for tasks whose suites print a varying set of tests.</li>
         <li><b>One cold run.</b> An image download failed once and skipped one warm-up, so one scored run (rust-analyzer 22789,
           cap 6,000) started cold. It is kept, with a sensitivity check without it.</li>
         <li><b>Memory limit on one task.</b> The wolverine 3582 build used enough memory that the host&rsquo;s low-memory
-          killer stopped the grader. Its runs were graded with the container limited to 12 GB. Under that limit the real fix
+          killer stopped the grader. Its runs were graded with the container limited to 12 GB. Under that limit the reference fix
           passes every target test but 171 existing tests print nothing; those are left out under the usual rule, and a
-          sensitivity check drops the task. That task had two real-fix runs, not three.</li>
+          sensitivity check drops the task. That task had two reference-fix runs where the others had three.</li>
         <li><b>Grading time limit</b> raised from one hour to two, for a task whose suite takes 54 minutes.</li>
         <li><b>A different account</b> for the later tasks&rsquo; runs, the same model and binary; the one run made before the
           switch was set aside.</li>
@@ -319,6 +327,29 @@
       <p>So this setup does not reproduce the 8.30%, and the comparison of the current release with v0.9.9 cannot be
         made from it.</p>
 
+      <h2 id="hook">The prompt hook <a class="anchor" href="#hook" aria-label="Link to this section">#</a></h2>
+      <p><code>codegraph install</code> also offers a prompt hook for Claude Code, on by default: before each prompt
+        reaches the model, it runs <code>codegraph_explore</code> on the prompt and puts the answer, cut to at most 9,000
+        characters, into the prompt. None of the arms above had it. I ran it afterwards on the same 17 later tasks, written
+        into the plan before the runs: CodeGraph v1.6.7 with the hook exactly as the installer writes it, one run per task,
+        with the same warm-up, leak and pinning controls. One run per task cannot settle a difference of a few percent, so
+        the cost figures here are a direction only.</p>
+      <div class="table-scroll">
+        <table>
+          <tr><th>Per run</th><th class="num">With the hook (17 runs)</th><th class="num">Defaults, no hook (51 runs)</th></tr>
+          <tr><td>Hook fired</td><td class="num">17 of 17</td><td class="num">&mdash;</td></tr>
+          <tr><td>Characters the hook put in the prompt</td><td class="num">7,761</td><td class="num">&mdash;</td></tr>
+          <tr><td>Runs that called <code>codegraph_explore</code></td><td class="num">4 of 17</td><td class="num">24 of 51</td></tr>
+          <tr><td>File reads and searches</td><td class="num">1.12</td><td class="num">0.61</td></tr>
+          <tr><td>Mean cost</td><td class="num">$0.136</td><td class="num">$0.128</td></tr>
+        </table>
+      </div>
+      <p>Against the no-CodeGraph arm run alongside the v0.9.9 runs, the hook arm cost +7.8% (&minus;8.9% to +27.6%), and
+        against the default arm without the hook +0.7% (&minus;17.4% to +31.3%): no difference detected either way. The
+        hook replaced most explore calls with the context it put up front, and the agent read and searched files a little
+        more often. It did not make the agent use CodeGraph more, so it does not explain why their follow-up saw
+        <code>codegraph_explore</code> in about 95% of tasks.</p>
+
       <h2 id="disclosure">Disclosure: terse <a class="anchor" href="#disclosure" aria-label="Link to this section">#</a></h2>
       <p>I build <a href="https://github.com/inth3shadows/terse">terse</a>, an MCP proxy I started in June 2026 to cut the
         tokens agents spend reading tool output, alongside similar tools such as TOON and compressmcp. In July 2026 its
@@ -332,6 +363,10 @@
         (12,400 characters against 21,900 with defaults), and the agent fetched none of the dropped blocks back. But the
         agent also called <code>codegraph_explore</code> in fewer runs (10 of 51, against 24 of 51 with defaults), so
         this does not isolate what terse itself does to the cost.</p>
+      <p>With the prompt hook added to the terse setup (17 runs, one per task) it cost +9.3% against no CodeGraph
+        (&minus;6.4% to +25.1%) and +4.3% against terse without the hook (&minus;14.3% to +24.4%). The hook&rsquo;s text
+        does not pass through terse, which handles only the MCP server&rsquo;s answers, so both hook arms received the
+        same 7,761 characters per run.</p>
 
       <h2 id="corrections">Corrections <a class="anchor" href="#corrections" aria-label="Link to this section">#</a></h2>
       <p class="corrections">None yet. Corrections will be listed here with their date.</p>
