@@ -229,10 +229,11 @@
         <li><b>Answer size.</b> In the default arm, <code>codegraph_explore</code> was called 25 times in 51 runs, and an
           answer averaged about 21,900 characters. With the 8,000 cap answers averaged about 10,700 characters, and with the
           6,000 cap about 8,300.</li>
-        <li><b>Token count.</b> From each run&rsquo;s transcript I took the usage of every model request and priced it at
-          Sonnet 5.5&rsquo;s list prices: $2 per million input tokens, $4 per million written to the one-hour prompt cache
-          (which Claude Code uses), $0.10 per million read from the cache, and $10 per million output tokens. These prices
-          reproduce the reported cost of 202 of the 204 runs exactly; the other two report only part of their usage. Each
+        <li><b>Token count.</b> I priced tokens at Sonnet 5.5&rsquo;s list prices: $2 per million input tokens, $4 per
+          million written to the one-hour prompt cache (which Claude Code uses), $0.10 per million read from the cache, and
+          $10 per million output tokens. Applied to each run&rsquo;s reported token totals, these prices reproduce its
+          reported cost in 202 of the 204 runs exactly; the other two report only part of their usage. From each
+          run&rsquo;s transcript I then took the usage of every model request. Each
           explore answer&rsquo;s tokens are the cache write of the request that first sees it, split by character share when
           several tool results arrive together. This breakdown was chosen after seeing the results.</li>
       </ul>
@@ -291,7 +292,7 @@
 
       <h2 id="limits">What these results cannot show <a class="anchor" href="#limits" aria-label="Link to this section">#</a></h2>
       <ul>
-        <li><b>Too few tasks to settle &plusmn;8%.</b> The intervals are about 9 points either side of the estimate. Halving
+        <li><b>Too few tasks to settle &plusmn;8%.</b> The intervals are 6 to 11 points either side of the estimate. Halving
           that would take about four times the runs.</li>
         <li><b>One model and one agent.</b> The published evaluation&rsquo;s second cause depends on subagent use, which
           Sonnet 5.5 in Claude Code 2.1.337 did not show here; other models or versions may delegate.</li>
